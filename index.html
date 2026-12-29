@@ -35,28 +35,33 @@
       </fieldset>
       <button id="go" type="button">Ride</button>
       <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button></div>
+      <button id="toBoard" type="button" data-act="board" hidden>Leaderboard<small>Every score, live</small></button>
+      <p id="far" hidden>The live leaderboard is on <a href="https://detevasi-cyber.github.io/dropline/?board" target="_blank" rel="noopener">the game's own website</a>.</p>
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
       <details><summary>Settings</summary>
         <div class="opts">
           <label>View<select name="view"></select></label>
           <label>Steering help<select name="help"><option value="line">Follows the trail</option><option value="free">Balance only</option><option value="off">None</option></select></label>
+          <label>Landing assist<select name="landing"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label>Brake assist<select name="braking"><option value="on">On</option><option value="off">Off</option></select></label>
           <label>Picture<select name="tier"><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
           <label>Sound<select name="sound"><option value="on">On</option><option value="off">Off</option></select></label>
         </div>
+        <p>Landing assist lines you up with the landing when you do a trick. Brake assist keeps the tyres from sliding while you brake. It never brakes for you.</p>
         <p id="ultra" hidden>Ultra has real sunlight, light beams through the trees and ground with depth. It is made for strong devices and turns itself down if yours cannot keep up.</p>
       </details>
       <details id="how"><summary>Controls</summary>
         <dl class="keys thumbs">
           <dt>Left thumb</dt><dd>Steer. Put it down anywhere on the left and slide. In the air it whips the bike sideways</dd>
           <dt>Pedal, Brake</dt><dd>Your speed is up to you. The number and the Brake pad turn orange when it is time to slow down</dd>
-          <dt>Jump</dt><dd>Hold before a lip and let go on it to pop. To do a trick, slide up, down or sideways just before the lip and stay there until you land</dd>
+          <dt>Jump</dt><dd>Hold before a lip and let go on it to pop. To do a trick, slide up, down or sideways just before the lip. Landing assist finishes it for you. Without it, stay there until you land</dd>
         </dl>
         <div class="kb"><dl class="keys">
           <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Pedal, brake. Your speed is up to you: the number turns orange when it is time to slow down</dd>
           <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Steer. In the air, whip the bike sideways</dd>
           <dt><kbd>Space</kbd></dt><dd>Hold to press into the suspension, let go at the lip to pop</dd>
-          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Backflip, front flip. Hold from just before the lip until you land; let go early and you stop short</dd>
-          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>360 to that side, held the same way. It needs a big jump</dd>
+          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Backflip, front flip. Press just before the lip and hold until you are in the air. Landing assist finishes it for you. Without it, hold until you land</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>360 to that side, done the same way. It needs a big jump</dd>
           <dt><kbd>C</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Next camera, back to the trail, pause</dd>
         </dl>
         <p>Prefer riding with the arrow keys? Drop in with <kbd>↑</kbd> and WASD does the tricks. Gamepads work too: triggers pedal and brake, A pops, right stick does tricks.</p></div>
@@ -95,14 +100,16 @@
 </div>
 
 <dialog id="paused"><h2>Paused</h2><button type="button" data-act="resume">Keep riding</button><button type="button" data-act="reset">Back to the trail</button><button type="button" data-act="restart">Start again</button><button type="button" data-act="menu">Change venue</button></dialog>
-<dialog id="result"><p class="kick"></p><h2></h2><div class="parts"></div><div class="wage"><b></b><span></span></div><table><caption></caption><tbody></tbody></table><div class="acts"><button type="button" data-act="restart">Ride again</button><button type="button" data-act="shop">Shop</button><button type="button" data-act="menu">Change venue</button></div></dialog>
+<dialog id="result"><p class="kick"></p><h2></h2><div class="parts"></div><div class="wage"><b></b><span></span></div><table><caption></caption><tbody></tbody></table><div class="acts"><button type="button" data-act="restart">Ride again</button><button type="button" data-act="board" hidden>Leaderboard</button><button type="button" data-act="shop">Shop</button><button type="button" data-act="menu">Change venue</button></div></dialog>
 <dialog id="riders"><h2>Account</h2><div id="team" role="radiogroup" aria-label="Who is riding"></div>
   <div class="card"><label>Rider name<input id="rName" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Start number<input id="rNo" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
   <p id="where"></p><div class="acts"><button type="button" id="rDone">Done</button><button type="button" id="rIn" hidden>Sign in</button><button type="button" id="rOut" hidden>Sign out</button><button type="button" id="rNew">New rider</button><button type="button" id="rGone">Remove rider</button><button type="button" id="rWipe" hidden>Delete account</button></div></dialog>
 <dialog id="door"><h2>Sign in</h2><button type="button" id="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
   <form id="mailIn" novalidate><p>Or with your email. The first time, choose a password and press Create account.</p><div class="card"><label>Email<input id="mail" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="word" type="password" name="password" autocomplete="current-password"></label></div>
   <p id="doorSay" role="status"></p><div class="acts"><button id="mIn">Sign in</button><button type="button" id="mNew">Create account</button><button type="button" id="mLost">Forgot password</button><button type="button" id="mShut">Close</button></div></form>
-  <p class="fine">Your email is only used to sign you in. It is stored with Google Firebase, and you can delete your account here at any time.</p></dialog>
+  <p class="fine">Your rider name, number and finished runs go on the leaderboard for everyone to see. Your email is only used to sign you in. It is stored with Google Firebase, and you can delete your account here at any time.</p></dialog>
+<dialog id="board"><h2>Leaderboard</h2><label>Venue<select id="bLine"></select></label><p id="bSay" role="status"></p><div id="ranks"></div><button type="button" id="bMore" hidden>Show more</button>
+  <div class="acts"><p id="bMe"></p><button type="button" id="bIn">Sign in</button><button type="button" id="bName">Change name</button><button type="button" id="bShut">Close</button></div></dialog>
 <script type="module" src="js/ui.js"></script>
 </body>
 </html>

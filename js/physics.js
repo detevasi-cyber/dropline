@@ -27,6 +27,7 @@ const B = BIKE, HAx = -Math.cos(HA), HAy = Math.sin(HA);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const approach = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
+const smooth = (a, b, x) => (x = clamp((x - a) / (b - a), 0, 1)) * x * (3 - 2 * x);
 
 function mat(q, m) { // quaternion -> columns: m[0..2]=x axis, m[3..5]=y axis, m[6..8]=z axis
   const [x, y, z, w] = q, x2 = x + x, y2 = y + y, z2 = z + z;
@@ -39,6 +40,9 @@ function spin(q, w, dt) { // integrate orientation by angular velocity
   q[0] = x + hx * s + hy * z - hz * y; q[1] = y + hy * s + hz * x - hx * z;
   q[2] = z + hz * s + hx * y - hy * x; q[3] = s - hx * x - hy * y - hz * z;
   const n = 1 / Math.hypot(q[0], q[1], q[2], q[3]); q[0] *= n; q[1] *= n; q[2] *= n; q[3] *= n;
+}
+function spinBy(q, x, y, z, a) { // turn an orientation by the angle a about a world axis of length 1
+  const s = Math.sin(a / 2), c = Math.cos(a / 2), [u, v, w, o] = q; x *= s; y *= s; z *= s; q[0] = c * u + x * o + y * w - z * v; q[1] = c * v + y * o + z * u - x * w; q[2] = c * w + z * o + x * v - y * u; q[3] = c * o - x * u - y * v - z * w;
 }
 function omega(L, m, I, out) { // world L -> world angular velocity through a body-frame diagonal inertia
   const a = (L[0] * m[0] + L[1] * m[1] + L[2] * m[2]) / I[0], b = (L[0] * m[3] + L[1] * m[4] + L[2] * m[5]) / I[1],
@@ -92,10 +96,11 @@ export class Rider {
     this.T = terrain;
     this.in = { steer: 0, kff: 0, pedal: 0, brake: 0, crouch: false, flip: 0, spin: 0, whip: 0 };
     this.assist = true; this.time = 0;
+    this.aidLand = this.aidBrake = false;       // what players can switch on and off in the settings. Both only trim what they do themselves: neither pedals, brakes or jumps for them
     this.x = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.L = [0, 0, 0]; this.w = [0, 0, 0];      // bike
     this.rx = [0, 0, 0]; this.rv = [0, 0, 0]; this.rq = [0, 0, 0, 1]; this.rL = [0, 0, 0]; this.rw = [0, 0, 0]; // rider
     this.Ir = [...B.Iopen];
-    this.wh = B.wheels.map(() => ({ s: 0.06, vs: 0, om: 0, ang: 0, zx: 0, zy: 0, N: 0, on: false, slip: 0, fx: 0, fy: 0, p: [0, 0, 0], n: [0, 1, 0], hub: [0, 0, 0] }));
+    this.wh = B.wheels.map(() => ({ s: 0.06, vs: 0, om: 0, ang: 0, zx: 0, zy: 0, N: 0, on: false, slip: 0, ease: 1, fx: 0, fy: 0, p: [0, 0, 0], n: [0, 1, 0], hub: [0, 0, 0] }));
     this.reset([0, 0, 0], [1, 0, 0]);
   }
   reset(pos, dir, speed = 0) {
@@ -110,7 +115,7 @@ export class Rider {
     for (const w of this.wh) for (let k = 0; k < 3; k++) this.L[k] -= m[6 + k] * B.Iw * w.om;
     this.st = 0; this.del = 0; this.tgt = [...B.neutral, 0]; this.pop = 0; this.held = 0; this.air = 0; this.airT = 0; this.gf = 0;
     this.pred = null; this.trick = null; this.crash = null; this.gload = 1; this.peakG = 1; this.landing = null; this.contact = 1; this.rot = [0, 0, 0]; this.lean = 0;
-    this.tipped = 0; this.ge = G; this.bk = 0; this.up0 = 0; this.sl = 0; this.cast = 0; this.iL = 0; this.hop = false; this.am = 0;
+    this.tipped = 0; this.ge = G; this.bk = 0; this.up0 = 0; this.sl = 0; this.cast = 0; this.iL = 0; this.hop = false; this.am = 0; this.whipped = 0; this.short = 0; this.calm = 0;
   }
   get speed() { return Math.hypot(this.rv[0], this.rv[1], this.rv[2]); }
 
@@ -157,10 +162,10 @@ export class Rider {
     if (grounded) {
       if (this.air > .12) {
         const n = this.wh[0].on ? this.wh[0].n : this.wh[1].n, vn = -(rv[0] * n[0] + rv[1] * n[1] + rv[2] * n[2]);
-        this.landing = { t: this.time, air: this.airT, rot: [...this.rot], trick: this.trick, vn }; if (this.trick) this.spent = true; this.trick = null;
+        this.landing = { t: this.time, air: this.airT, rot: [...this.rot], trick: this.trick, vn, short: this.short }; if (this.trick) { this.spent = true; this.calm = this.time + 1; } this.trick = null;
         if (vn > 9) this.fail(n[1] < .5 ? 'Came up short' : 'Too heavy: landed flat');       // like a 4 m drop to flat ground
       }
-      this.air = 0; this.airT = 0; this.rot[0] = this.rot[1] = this.rot[2] = 0;
+      this.air = 0; this.airT = 0; this.rot[0] = this.rot[1] = this.rot[2] = 0; this.whipped = 0;
     } else {
       this.air += dt; this.airT = this.air; if (this.air < .02) this.hop = !(this.pred && this.pred.t > .3) && !(this.pop > 0);
       this.rot[0] += (rw[0] * sx + rw[1] * sy + rw[2] * sz) * dt; this.rot[1] += (rw[0] * ux + rw[1] * uy + rw[2] * uz) * dt; this.rot[2] += (rw[0] * fx + rw[1] * fy + rw[2] * fz) * dt;
@@ -174,7 +179,7 @@ export class Rider {
     const bank = riding ? Math.atan2(wN.n[0] * r0x + wN.n[2] * r0z, wN.n[0] * u0x + wN.n[1] * u0y + wN.n[2] * u0z) : 0; this.bk += (bank - this.bk) * Math.min(1, dt * 14); const bk = this.bk;  // >0 pushes right
     // ---- steering: the curve asked for, limited by grip and by the bank under the tyres
     const hold = Math.atan(mu * .64), aR = ge * Math.tan(clamp(bk + hold, .08, 1.18)), aL = ge * Math.tan(clamp(hold - bk, .08, 1.18)), kMax = .40, kR = Math.min(kMax, aR / v2), kL = Math.min(kMax, aL / v2);
-    const kap = clamp((this.st >= 0 ? this.st * kR : this.st * kL) + I.kff, -kL, kR), leanT = riding ? clamp(Math.atan(vh * vh * kap / Math.max(ge, .8 * G * u0y)), -1.1, 1.1) : 0;
+    const kap = clamp((this.st >= 0 ? this.st * kR : this.st * kL) * (this.aidBrake ? 1 - .28 * I.brake : 1) + I.kff, -kL, kR), leanT = riding ? clamp(Math.atan(vh * vh * kap / Math.max(ge, .8 * G * u0y)), -1.1, 1.1) : 0;
     this.leanT = leanT;
     // the fork trails like a caster: the wheel follows its own path over the ground and the rider adds only the slip the turn needs.
     // the turn itself comes from the lean: hold the curve that balances it, with a touch of countersteer to change it
@@ -270,6 +275,11 @@ export class Rider {
       const rearShare = this.gf > 50 ? this.wh[0].N / this.gf : .5; bf *= clamp((rearShare - .06) / .13, 0, 1);
       bf = Math.min(bf, .80 * mu * this.wh[1].N * B.R); br = Math.min(br, .60 * mu * this.wh[0].N * B.R);
     }
+    if (this.aidBrake && I.brake > 0 && !crashed && this.gf > 50) { // the brake assist: the bend gets its grip first and the brakes what is left of it, as much weight stays on the rear wheel as it needs to hold its line, and a wheel that starts to slide is let go for a moment
+      const need = Math.tan(clamp(Math.max(Math.abs(this.lean - bk), Math.abs(leanT - bk)), 0, .9)), left = Math.sqrt(Math.max(0, (.84 * mu) ** 2 - need * need)), rear = this.wh[0].N / this.gf, calm = clamp(1 - (Math.abs(beta) - .07) / .12, 0, 1);
+      bf = Math.min(bf, left * this.wh[1].N * B.R) * clamp((rear - .44 * need / mu - .04) / .12, 0, 1); br = Math.min(br, left * this.wh[0].N * B.R) * calm;
+      for (let i = 0; i < 2; i++) { const W = this.wh[i]; W.ease = clamp(W.ease + (W.slip > .4 + .03 * Math.abs(vf) ? -28 : 7) * dt, .08, 1); } br *= this.wh[0].ease; bf *= this.wh[1].ease;
+    } else for (const W of this.wh) W.ease = 1;
     if (crashed) { bf = br = 0; }
     const wv = this.wh[0].om * B.R, pw = I.pedal && !crashed && this.air < .05 && minN > 0 ? Math.min(B.power / Math.max(wv, 2), 340) * clamp((19.5 - wv) / 4, 0, 1) * B.R * I.pedal : 0;
     for (let i = 0; i < 2; i++) {
@@ -304,8 +314,8 @@ export class Rider {
       RFx += gx; RFy += gy; RFz += gz; Fx -= gx; Fy -= gy; Fz -= gz;
       Tx -= dY * gz - dZ * gy; Ty -= dZ * gx - dX * gz; Tz -= dX * gy - dY * gx;
 
-      // ---- arms and legs also twist rider and bike against each other
-      if (riding || !this.pred) {
+      // ---- arms and legs also twist rider and bike against each other. With the landing assist they hold on firmly in the air during a trick: spinning wheels are a gyroscope that would rather stay where it is
+      const firm = this.aidLand && !!tk; if (riding || !this.pred) {
         rotErr(q, this.rq, ev);
         const a = 420, c = 46; let X = a * ev[0] - c * (rw[0] - w[0]), Y = a * ev[1] - c * (rw[1] - w[1]), Z = a * ev[2] - c * (rw[2] - w[2]);
         const n = Math.hypot(X, Y, Z), k = n > 420 ? 420 / n : 1; X *= k; Y *= k; Z *= k;
@@ -314,16 +324,16 @@ export class Rider {
         // airborne: turn the bike under you towards the landing (or into a whip); the body takes the opposite twist
         const P = this.pred, sN = P.n, V = P.v; let g0 = V[0], g1 = V[1], g2 = V[2]; const vd = g0 * sN[0] + g1 * sN[1] + g2 * sN[2]; g0 -= sN[0] * vd; g1 -= sN[1] * vd; g2 -= sN[2] * vd;
         if (g0 * g0 + g1 * g1 + g2 * g2 < 1) { g0 = fx; g1 = fy; g2 = fz; }
-        const left = P.t, wh = (I.whip || 0) * clamp((left - .28) * 4, 0, 1);
+        const left = P.t, wh = (I.whip || 0) * clamp((left - (this.aidLand ? .38 : .28)) * 4, 0, 1);
         let tq;
         if (wh) { const cw = Math.cos(wh * .75), sw2 = Math.sin(wh * .75), l = Math.hypot(g0, g2) || 1, X = g0 / l, Z = g2 / l, Rx = -Z, Rz = X; tq = lookQuat([X * cw + Rx * sw2, (g1 / l) + .12, Z * cw + Rz * sw2], [Rx * wh * .8, .7, Rz * wh * .8]); }
         else tq = lookQuat([g0, g1, g2], [sN[0], sN[1], sN[2]]);
-        rotErr(tq, q, ev); const far = Math.hypot(ev[0], ev[1], ev[2]), on = (far < 1.25 && !(tk && Math.abs(this.rot[tk.flip ? 0 : 1]) < 3.3)) || wh ? 1 : 0;
+        rotErr(tq, q, ev); const far = Math.hypot(ev[0], ev[1], ev[2]), on = !firm && ((far < 1.25 && !(tk && Math.abs(this.rot[tk.flip ? 0 : 1]) < 3.3)) || wh) ? 1 : 0;
         // aim the bike (damped against the world), but never past the reach of arms and legs
         const a = 190 * on, c = on ? 36 : 0; let X = a * ev[0] - c * w[0], Y = a * ev[1] - c * w[1], Z = a * ev[2] - c * w[2];
-        rotErr(q, this.rq, ev); const rel = Math.hypot(ev[0], ev[1], ev[2]), pull = on ? clamp((rel - .50) / .35, 0, 1) : 1, s1 = 1 - pull, d = on ? 12 * pull : 46;
-        X = X * s1 - 420 * pull * ev[0] - d * (w[0] - rw[0]); Y = Y * s1 - 420 * pull * ev[1] - d * (w[1] - rw[1]); Z = Z * s1 - 420 * pull * ev[2] - d * (w[2] - rw[2]);
-        const n = Math.hypot(X, Y, Z), k = n > 260 ? 260 / n : 1; X *= k; Y *= k; Z *= k;
+        rotErr(q, this.rq, ev); const rel = Math.hypot(ev[0], ev[1], ev[2]), pull = on ? clamp((rel - .50) / .35, 0, 1) : 1, s1 = 1 - pull, d = on ? 12 * pull : firm ? 130 : 46, g = firm ? 1800 : 420;
+        X = X * s1 - g * pull * ev[0] - d * (w[0] - rw[0]); Y = Y * s1 - g * pull * ev[1] - d * (w[1] - rw[1]); Z = Z * s1 - g * pull * ev[2] - d * (w[2] - rw[2]);
+        const n = Math.hypot(X, Y, Z), top = firm ? 1000 : 260, k = n > top ? top / n : 1; X *= k; Y *= k; Z *= k;
         Tx += X; Ty += Y; Tz += Z; RTx -= X; RTy -= Y; RTz -= Z;
       }
 
@@ -339,10 +349,11 @@ export class Rider {
       const cmx = (x[0] * B.mb + rx[0] * B.mr) / M, cmy = (x[1] * B.mb + rx[1] * B.mr) / M, cmz = (x[2] * B.mb + rx[2] * B.mr) / M;
       const about = (a0, a1, a2) => { let I = 0; for (let i = 0; i < 2; i++) { const p = i ? rx : x, F = i ? mr : m, J = i ? this.Ir : B.Ib, r0 = p[0] - cmx, r1 = p[1] - cmy, r2 = p[2] - cmz, d = r0 * a0 + r1 * a1 + r2 * a2, c0 = a0 * F[0] + a1 * F[1] + a2 * F[2], c1 = a0 * F[3] + a1 * F[4] + a2 * F[5], c2 = a0 * F[6] + a1 * F[7] + a2 * F[8]; I += J[0] * c0 * c0 + J[1] * c1 * c1 + J[2] * c2 * c2 + (i ? B.mr : B.mb) * (r0 * r0 + r1 * r1 + r2 * r2 - d * d); } return I; };
       const P0 = this.wh[0], P1 = this.wh[1], cz = this.gf > 1 ? P1.N / this.gf : .4;
+      if (grounded && !(I.flip || I.spin)) this.short = 0;
       if ((I.flip || I.spin) && !this.spent && P0.on && P1.on && vf > 4) { // is the ground about to drop away?
         if (!((this.look = (this.look || 0) + 1) & 7)) { const l = Math.hypot(fx, fz) || 1, d = .85 + vf * .10, X = x[0] + fx / l * d, Z = x[2] + fz / l * d, a = this.T.h(x[0], x[2]), b = this.T.h(x[0] + fx / l * .4, x[2] + fz / l * .4); this.set = this.T.h(X, Z) < a + (b - a) / .4 * d - .22; }
       } else if (!grounded || !(I.flip || I.spin)) this.set = false;
-      const set = this.set && grounded;
+      const set = this.set && grounded && !this.short;
       if (riding && !set) {
         for (const W of this.wh) if (!W.on) { W.p[0] = W.hub[0] - u0x * B.R; W.p[1] = W.hub[1] - u0y * B.R; W.p[2] = W.hub[2] - u0z * B.R; }
         const gx0 = P0.p[0] * (1 - cz) + P1.p[0] * cz, gy0 = P0.p[1] * (1 - cz) + P1.p[1] * cz, gz0 = P0.p[2] * (1 - cz) + P1.p[2] * cz;
@@ -373,12 +384,12 @@ export class Rider {
           const pb = Math.asin(clamp(fy, -1, 1)), pr = Math.asin(clamp(mr[1], -1, 1)), pitch = (pb + pr) / 2, pl = Math.atan2(g1, Math.hypot(g0, g2)), flip = I.flip, sn = I.spin, tw = Math.PI * 2;
           const [Lx, Ly, Lz] = whole();
           let wp = clamp((pl - pitch) / P.t, -2.4, 2.4), wy = 0;                                          // pitch rate wanted (nose up +), yaw rate (right -)
-          let plan = null; const kind = P.t < .55 || this.spent ? 0 : Math.abs(flip) > .5 ? 1 : Math.abs(sn) > .5 ? 2 : 0;
-          if (kind) { const sg = kind === 1 ? Math.sign(flip) : -Math.sign(sn); if (!this.plan || !(this.tick & 7)) { // pair inertia half way between tucked and open
+          let plan = null; const kind = P.t < .55 || this.spent ? 0 : Math.abs(flip) > .5 ? 1 : Math.abs(sn) > .5 ? 2 : 0; if (this.aidLand && kind) this.short = !this.trick && this.room(P) < (kind === 2 ? .64 : flip > 0 ? .58 : .68) ? kind : 0; /* too little air to turn all the way */
+          if (kind && !this.short) { const sg = kind === 1 ? Math.sign(flip) : -Math.sign(sn); if (!this.plan || !(this.tick & 7)) { // pair inertia half way between tucked and open
               const T = P.t * (kind === 2 ? .90 : 1), l = Math.hypot(g0, g1, g2) || 1, q1 = lookQuat([g0 / l, g1 / l, g2 / l], P.n), Ic = kind === 1 ? [11.6, 5.9, 13.2] : [15.8, 5.9, 17.8],      // half tucked for a flip; a 360 only stays upright with the body open
                 ax = [-g2 / l, 0, g0 / l]; let G; if (kind === 1) { const k = (tw * sg + (pl - pitch)) / T * Ic[2], h = Math.hypot(ax[0], ax[2]) || 1; G = [ax[0] / h * k, 0, ax[2] / h * k]; } else { const k = -sg * 38 / T, f0 = g0 / l, f2 = g2 / l, r = Math.hypot(f0, f2) || 1; G = [f0 / r * k * .1 - f2 / r * 4.5 + sx * hs, k, f2 / r * k * .1 + f0 / r * 4.5 + sz * hs]; G[1] = -k + sy * hs; G[0] = f0 / r * sg * 2.8 - f2 / r * 4.5 + sx * hs; G[2] = f2 / r * sg * 2.8 + f0 / r * 4.5 + sz * hs; }
-              this.plan = planTurn(blend(this.q, this.rq, .6), q1, Ic, T, [G[0] - sx * hs, G[1] - sy * hs, G[2] - sz * hs], -hs); } plan = this.plan.L; this.trick = { flip: kind === 1 ? sg : 0, spin: kind === 2 ? -sg : 0, hold: true, T: P.t }; } else this.plan = null;
-          const lever = Math.min(this.gf, 5200) * (kind ? 1.1 : .55) + (this.assist ? kind ? 420 : 150 : 40);
+              G = [G[0] - sx * hs, G[1] - sy * hs, G[2] - sz * hs]; this.plan = this.aidLand ? { L: flip < 0 ? [0, 0, 0] : G } : planTurn(blend(this.q, this.rq, .6), q1, Ic, T, G, -hs); } plan = this.plan.L; this.trick = { flip: kind === 1 ? sg : 0, spin: kind === 2 ? -sg : 0, hold: true, T: P.t }; } else this.plan = null;
+          const lever = Math.min(this.gf, 5200) * (kind && !this.short ? 1.1 : .55) + (this.assist ? kind && !this.short ? 420 : 150 : 40);
           // where the ground pushes: between the wheels while both are down; the last wheel alone tips the pair over, so hold that off (a manual) and trim the rest
           const on = P0.on && P1.on, Wc = P0.on ? P0 : P1, at = i => on ? P0.p[i] * (1 - cz) + P1.p[i] * cz : Wc.p[i], X = at(0) - cmx, Y = at(1) - cmy, Z = at(2) - cmz, tip = (Y * cfz - Z * cfy) * sx + (Z * cfx - X * cfz) * sy + (X * cfy - Y * cfx) * sz;
           if (plan) { // throw the whole planned momentum, whatever its direction, against everything the ground does to the pair
@@ -391,18 +402,20 @@ export class Rider {
       } else if (!grounded) {
         if (!(this.tick = (this.tick || 0) + 1 & 15) || !this.pred) this.pred = this.predict();
         if (tk) {
-          tk.hold = tk.flip ? Math.sign(I.flip) === tk.flip : Math.sign(I.spin) === tk.spin; let k = 0; const P = this.pred;
-          if (tk.hold && P && P.t > .16) { const V = P.v, tw = Math.PI * 2; let rem, rate; const [qa, qb, qc, qd] = blend(this.q, this.rq, .6), Fx = 1 - 2 * (qb * qb + qc * qc), Fy = 2 * (qa * qb + qc * qd), Fz = 2 * (qa * qc - qb * qd), Uy = 1 - 2 * (qa * qa + qc * qc);
+          const aid = this.aidLand; tk.hold = aid || (tk.flip ? Math.sign(I.flip) === tk.flip : Math.sign(I.spin) === tk.spin); let k = 0; const P = this.pred;      // with the assist a trick that was started is finished
+          if (tk.hold && P && P.t > .16 && !aid) { const V = P.v, tw = Math.PI * 2; let rem, rate; const [qa, qb, qc, qd] = blend(this.q, this.rq, .6), Fx = 1 - 2 * (qb * qb + qc * qc), Fy = 2 * (qa * qb + qc * qd), Fz = 2 * (qa * qc - qb * qd), Uy = 1 - 2 * (qa * qa + qc * qc);
             if (tk.flip) { const vd = V[0] * P.n[0] + V[1] * P.n[1] + V[2] * P.n[2], a = Math.atan2(V[1] - P.n[1] * vd, Math.hypot(V[0] - P.n[0] * vd, V[2] - P.n[2] * vd)); rem = (a - Math.atan2(Fy, Uy)) * tk.flip; rate = ((w[0] + 2 * rw[0]) * sx + (w[1] + 2 * rw[1]) * sy + (w[2] + 2 * rw[2]) * sz) / 3 * tk.flip; }
             else { rem = (Math.atan2(V[2], V[0]) - Math.atan2(Fz, Fx)) * tk.spin; rate = -w[1] * tk.spin; }
             rem = ((rem % tw) + tw) % tw; const done = Math.abs(this.rot[tk.flip ? 0 : 1]); if (done > 3.6 && rem > 4.2) rem -= tw; else if (done < 1.6 && rem < 2) rem += tw;
             k = clamp(this.tuck + (rem / Math.max(P.t - .06, .05) / Math.max(rate, .5) - 1) * dt * 14, 0, 1); }
-          this.tuck = tk.hold && P && P.t > .16 ? tk.spin ? 0 : k : approach(this.tuck, 0, dt * 7);
+          const T = Math.max(.35, this.air + (P ? this.room(P) : 0)), x = clamp(this.air / T, 0, 1);                                                                       // how much of the turn should be done: all of it just before the wheels reach the ground
+          this.tuck = aid ? tk.spin ? 0 : smooth(.02, .22, x) * (1 - smooth(.60, .88, x)) : tk.hold && P && P.t > .16 ? tk.spin ? 0 : k : approach(this.tuck, 0, dt * 7);
+          if (aid) { if (P) this.settle(P, x, T, 3200, 460, 1100, turn, about, cmx, cmy, cmz); } else
           if (tk.hold && this.plan && P && P.t > .05) { // trim the rotation by leaning on the wind: never more torque than drag on the body can give
             const W = this.plan.path, N = W.length - 1, T = (this.air + P.t) * (tk.spin ? .90 : 1), u = clamp(this.air / T, 0, 1) * N, i = Math.min(N - 1, u | 0), qr = blend(W[i], W[i + 1], u - i), qm = blend(this.q, this.rq, .6), er = [0, 0, 0], wr = [0, 0, 0]; rotErr(qr, qm, er); rotErr(W[i + 1], W[i], wr);
             const c = N / T, X = 260 * er[0] + 90 * (wr[0] * c - (w[0] + rw[0]) / 2), Y = 260 * er[1] + 90 * (wr[1] * c - (w[1] + rw[1]) / 2), Z = 260 * er[2] + 90 * (wr[2] * c - (w[2] + rw[2]) / 2), n = Math.hypot(X, Y, Z) || 1, sp2 = rv[0] * rv[0] + rv[1] * rv[1] + rv[2] * rv[2], q0 = X / n, q1 = Y / n, q2 = Z / n;
             turn(q0, q1, q2, Math.min(n, .5 * RHO * .47 * sp2 * .45) / about(q0, q1, q2), cmx, cmy, cmz); }
-        } else { this.tuck = approach(this.tuck || 0, 0, dt * 7); if (this.assist) square(.5 * RHO * .47 * sp * sp * .45); }      // and after that against the wind, as far as drag on the body goes
+        } else { this.tuck = approach(this.tuck || 0, 0, dt * 7); this.whipped = Math.max(this.whipped, Math.abs(I.whip || 0)); if (this.aidLand && (this.time < this.calm || (this.whipped > .15 && this.pred.t < .6))) this.settle(this.pred, 1, 1, 1500, 300, this.time < this.calm ? 900 : 500 * (1 - this.pred.t / .6), turn, about, cmx, cmy, cmz); else if (this.assist) square(.5 * RHO * .47 * sp * sp * .45); }      // and after that against the wind, as far as drag on the body goes
       } else if (minN >= 25 && !set) this.pred = null;
     }
 
@@ -437,6 +450,16 @@ export class Rider {
     if (!crashed) { omega(rL, mr, this.Ir, rw); spin(this.rq, rw, dt); }
     this.gload += (gN - this.gload) * Math.min(1, dt * 30); this.peakG = Math.max(this.gload, this.peakG * (1 - dt * .8));
     if (!Number.isFinite(x[0] + q[0] + rx[0])) this.fail('lost');
+  }
+  room(P) { return P.t - clamp(.45 / Math.max(-(P.v[0] * P.n[0] + P.v[1] * P.n[1] + P.v[2] * P.n[2]), .5), .08, .24); }      // time left to turn: a wheel reaches the ground before the middle of the pair comes down to its height
+  // The landing assist: turn bike and body together to where they should be when x of a trick is done, and in the end to how the landing lies. At most `max` newton metres
+  settle(P, x, T, K, C, max, turn, about, X, Y, Z) {
+    const V = P.v, n = P.n, tk = this.trick, d = V[0] * n[0] + V[1] * n[1] + V[2] * n[2], end = lookQuat([V[0] - n[0] * d, V[1] - n[1] * d, V[2] - n[2] * d], n), now = blend(this.q, this.rq, .6), r = [0, 0, 0], e = [0, 0, 0]; let q = end;
+    if (tk) { tk.from ||= now; const at = x => { // from the lip to the landing with one full turn on the way: quick in the middle, tucked, and slower towards the end, where a rider opens up and looks for the ground
+        const s = tk.flip < 0 ? x * (.3 + x * (2 - x * 1.3)) /* the front wheel has to clear the edge first */ : x * (.8 + x * (1.1 - x * .9)), o = blend(tk.from, end, s), a = Math.PI * 2 * s; if (tk.flip) { mat(o, pm); spinBy(o, pm[6], pm[7], pm[8], a * tk.flip); } else { mat(o, pm); spinBy(o, pm[0], pm[1], pm[2], tk.spin * .28 * Math.sin(Math.PI * s)); spinBy(o, 0, 1, 0, -a * tk.spin); } return o; }; // a 360 leans into its turn
+      q = at(x); if (x < 1) { const h = .02; rotErr(at(Math.min(1, x + h)), q, r); for (let k = 0; k < 3; k++) r[k] /= h * T; } }
+    rotErr(q, now, e); const a = K * e[0] + C * (r[0] - (this.w[0] + this.rw[0]) / 2), b = K * e[1] + C * (r[1] - (this.w[1] + this.rw[1]) / 2), c = K * e[2] + C * (r[2] - (this.w[2] + this.rw[2]) / 2), m = Math.hypot(a, b, c) || 1;
+    turn(a / m, b / m, c / m, Math.min(m, max) / about(a / m, b / m, c / m), X, Y, Z);
   }
   // penalty contact of one point (radius r) with the ground; force in F, point in P
   touch(X, Y, Z, r, mu, F, P) {

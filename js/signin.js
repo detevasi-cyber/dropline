@@ -13,17 +13,17 @@ const open = () => kit ??= (async () => {
     who = u && { id: u.uid, mail: u.email }; store.set('who', who); if (!u) return riders.leave(); const c = shelf(u.uid);
     riders.enter(u.uid, { onSnapshot: (f, bad) => F.onSnapshot(c, { includeMetadataChanges: true }, f, e => { console.error(e); bad(); }), doc: id => ({ set: body => F.setDoc(F.doc(c, id), body) }) }).then(() => inside());
   });
-  await auth.authStateReady(); return { A, F, auth, shelf }; // they may be signed in already, from another tab
+  await auth.authStateReady(); return { A, F, auth, db, shelf }; // they may be signed in already, from another tab
 })().catch(e => { kit = null; throw e; });
 const pass = async f => { const k = await open(), there = new Promise(r => { inside = r; }); await f(k); await Promise.race([there, wait(6000)]); }; // done when their riders have arrived
 export const door = {
-  can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); },
+  can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); }, kit: () => open(), // kit: for the leaderboard (board.js)
   get who() { return this.can ? who : null; },
   google: () => pass(({ A, auth }) => A.signInWithPopup(auth, new A.GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' }))), // always ask which one: the device may be shared
   enter: (mail, word) => pass(({ A, auth }) => A.signInWithEmailAndPassword(auth, mail, word)), join: (mail, word) => pass(({ A, auth }) => A.createUserWithEmailAndPassword(auth, mail, word)),
   async forgot(mail) { const { A, auth } = await open(); await A.sendPasswordResetEmail(auth, mail); },
   async leave() { const { A, auth } = await open(); await Promise.race([settled(), wait(3000)]); await A.signOut(auth); }, // the last cogs first. What does not get through stays in this browser and goes up the next time
-  async wipe() { const { A, F, auth, shelf } = await open(), u = auth.currentUser, t = await u.getIdTokenResult(true); if (Date.parse(t.issuedAtTime) - Date.parse(t.authTime) > 28e4) throw { code: 'auth/requires-recent-login' }; // Firebase wants a fresh sign-in for this: ask before anything is gone
-    for (const d of (await F.getDocs(shelf(u.uid))).docs) await F.deleteDoc(d.ref); await A.deleteUser(u); store.set('riders:' + u.uid, undefined); },
+  async wipe(first) { const { A, F, auth, shelf } = await open(), u = auth.currentUser, t = await u.getIdTokenResult(true); if (Date.parse(t.issuedAtTime) - Date.parse(t.authTime) > 28e4) throw { code: 'auth/requires-recent-login' }; // Firebase wants a fresh sign-in for this: ask before anything is gone
+    const all = (await F.getDocs(shelf(u.uid))).docs; await first(all.map(d => d.id)); for (const d of all) await F.deleteDoc(d.ref); await A.deleteUser(u); store.set('riders:' + u.uid, undefined); },
   why(e) { const s = WHY[String(e?.code).replace('auth/', '')]; if (s === undefined) console.error(e); return s ?? 'That did not work. Check your connection and try again.'; },
 };

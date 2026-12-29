@@ -4,7 +4,8 @@ const KEY = 'dropline'; let mem = null; // mem: private mode or a locked frame, 
 const all = () => { try { return JSON.parse(localStorage.getItem(KEY)) || mem || {}; } catch { return mem || {}; } };
 export const store = { get: (k, d) => all()[k] ?? d, set(k, v) { const o = { ...all(), [k]: v }; mem = o; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* kept for this visit */ } } };
 
-const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, text = (v, n, d) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n) || d, faster = k => !k.startsWith('rampage'); // Rampage is judged, the others are races
+const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, text = (v, n, d) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n) || d;
+export const faster = k => !k.startsWith('rampage'); // Rampage is judged, the others are races
 // Stored riders come from other devices and older versions: take only what makes sense
 export const clean = r => ({ id: text(r.id, 40, 'r0'), name: text(r.name, 16, 'Rider'), no: String(r.no ?? '').replace(/\D/g, '').slice(0, 3) || '07', got: num(r.got), own: Object.fromEntries(Object.entries(obj(r.own)).map(([k, v]) => [k, num(v)])), on: Object.fromEntries(Object.entries(obj(r.on)).filter(([, v]) => typeof v === 'string')), best: Object.fromEntries(Object.entries(obj(r.best)).filter(([, v]) => Number.isFinite(v) && v > 0)), at: num(r.at), gone: !!r.gone });
 export const purse = r => Math.max(0, r.got - Object.values(r.own).reduce((a, b) => a + b, 0)); // own: { 'slot:id': what it cost }. Two devices can so be joined without paying twice or losing a purchase
