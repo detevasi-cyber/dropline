@@ -1,0 +1,29 @@
+// Signing in with email or Google, on the game's own website. On Claude no page may talk to Firebase, and Claude signs people in itself (riders.js).
+import { store, riders, settled } from './riders.js';
+const FIREBASE = { apiKey: '', authDomain: '', projectId: '', appId: '' }; // the website's own project. Not a secret: what somebody may see or change is decided by firestore.rules
+const SITES = ['detevasi-cyber.github.io', 'localhost']; // Firebase has the same list, as its authorised domains
+const WRONG = 'Email or password is wrong. No account yet? Press Create account.', WHY = {
+  'invalid-credential': WRONG, 'user-not-found': WRONG, 'wrong-password': WRONG, 'email-already-in-use': 'This email already has an account. Press Sign in, or use the Google button if you made it with Google.', 'invalid-email': 'Type in your email address.', 'missing-email': 'Type in your email address.', 'missing-password': 'Type in a password.', 'weak-password': 'The password needs at least 6 characters.', 'too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this page and press the button again.', 'popup-closed-by-user': '', 'cancelled-popup-request': '', 'requires-recent-login': 'To be safe, sign out, sign in again and then delete the account within five minutes.',
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let kit = null, inside = () => {}, who = store.get('who'); // kit: Firebase, fetched the first time somebody wants to sign in, or at the start for someone who is. who: remembered, so that their riders are on the page before the network answers
+const open = () => kit ??= (async () => {
+  const [{ initializeApp }, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`../lib/firebase-${n}.js`))), app = initializeApp(FIREBASE), auth = A.getAuth(app), db = F.getFirestore(app), shelf = id => F.collection(db, 'users', id, 'riders');
+  A.onAuthStateChanged(auth, u => {
+    who = u && { id: u.uid, mail: u.email }; store.set('who', who); if (!u) return riders.leave(); const c = shelf(u.uid);
+    riders.enter(u.uid, { onSnapshot: (f, bad) => F.onSnapshot(c, { includeMetadataChanges: true }, f, e => { console.error(e); bad(); }), doc: id => ({ set: body => F.setDoc(F.doc(c, id), body) }) }).then(() => inside());
+  });
+  await auth.authStateReady(); return { A, F, auth, shelf }; // they may be signed in already, from another tab
+})().catch(e => { kit = null; throw e; });
+const pass = async f => { const k = await open(), there = new Promise(r => { inside = r; }); await f(k); await Promise.race([there, wait(6000)]); }; // done when their riders have arrived
+export const door = {
+  can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); },
+  get who() { return this.can ? who : null; },
+  google: () => pass(({ A, auth }) => A.signInWithPopup(auth, new A.GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' }))), // always ask which one: the device may be shared
+  enter: (mail, word) => pass(({ A, auth }) => A.signInWithEmailAndPassword(auth, mail, word)), join: (mail, word) => pass(({ A, auth }) => A.createUserWithEmailAndPassword(auth, mail, word)),
+  async forgot(mail) { const { A, auth } = await open(); await A.sendPasswordResetEmail(auth, mail); },
+  async leave() { const { A, auth } = await open(); await Promise.race([settled(), wait(3000)]); await A.signOut(auth); }, // the last cogs first. What does not get through stays in this browser and goes up the next time
+  async wipe() { const { A, F, auth, shelf } = await open(), u = auth.currentUser, t = await u.getIdTokenResult(true); if (Date.parse(t.issuedAtTime) - Date.parse(t.authTime) > 28e4) throw { code: 'auth/requires-recent-login' }; // Firebase wants a fresh sign-in for this: ask before anything is gone
+    for (const d of (await F.getDocs(shelf(u.uid))).docs) await F.deleteDoc(d.ref); await A.deleteUser(u); store.set('riders:' + u.uid, undefined); },
+  why(e) { const s = WHY[String(e?.code).replace('auth/', '')]; if (s === undefined) console.error(e); return s ?? 'That did not work. Check your connection and try again.'; },
+};
