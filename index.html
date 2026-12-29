@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dropline bike game</title>
+<meta name="claude:search" content="Dropline: a browser downhill mountain bike game with simulated bike and rider physics. Ride the Hardline track at Maydena, Tasmania against the 2025 winning time, the Cerro Abajo urban downhill through the old lanes and stairs of Genoa, Italy, the World Cup downhill track in Leogang, Austria, or three freeride lines at the Rampage venue in Virgin, Utah for a judged score. Terrain, streets and houses come from LiDAR, elevation, map and satellite data. Riding earns cogs to spend in a shop with downhill bikes and clothes; accounts keep a name, a start number, purchases and best runs. Keyboard, gamepad and touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body data-course="hardline" data-screen="menu">
+<svg hidden><symbol id="cog" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.400 10.200L22.700 10.400L22.700 13.600L19.400 13.800L18.800 15.400L21.200 17.600L19.100 20.100L16.500 18.100L15.100 19L15.400 22.200L12.300 22.800L11.500 19.600L9.900 19.300L8.100 22.100L5.300 20.400L6.700 17.500L5.700 16.200L2.500 17.200L1.400 14.100L4.400 12.800L4.400 11.200L1.400 9.900L2.500 6.800L5.700 7.800L6.700 6.500L5.300 3.600L8.100 1.900L9.900 4.700L11.500 4.400L12.300 1.200L15.400 1.800L15.100 5L16.500 5.900L19.100 3.900L21.200 6.400L18.800 8.600ZM15.400 12a3.400 3.400 0 1 0-6.800 0a3.400 3.400 0 1 0 6.800 0Z"/></symbol></svg>
+<canvas id="view" tabindex="-1" aria-label="Riding view"></canvas>
+
+<main id="menu">
+  <div class="shots" aria-hidden="true"><img src="assets/hardline.webp" alt="" data-for="hardline"><img src="assets/rampage.webp" alt="" data-for="rampage" loading="lazy"><img src="assets/genoa.webp" alt="" data-for="genoa" loading="lazy"><img src="assets/leogang.webp" alt="" data-for="leogang" loading="lazy"></div>
+  <div class="pane">
+    <header>
+      <h1>Dropline</h1>
+      <button id="who" type="button"><i class="plate"></i><span><b></b><small></small></span></button>
+      <p>Four real venues, rebuilt from survey, street and satellite data. You bring the nerve.</p>
+    </header>
+    <form id="setup">
+      <fieldset class="venue"><legend>Venue</legend>
+        <label><input type="radio" name="course" value="hardline" checked><span><b>Hardline</b>Maydena, Tasmania</span></label>
+        <label><input type="radio" name="course" value="rampage"><span><b>Rampage</b>Virgin, Utah</span></label>
+        <label><input type="radio" name="course" value="genoa"><span><b>Cerro Abajo</b>Genoa, Italy</span></label>
+        <label><input type="radio" name="course" value="leogang"><span><b>World Cup</b>Leogang, Austria</span></label>
+      </fieldset>
+      <p id="brief"></p>
+      <fieldset class="lines" id="lines" hidden><legend>Line down the ridge</legend>
+        <label><input type="radio" name="line" value="zablotny" checked><span><b>Zablotny</b>Double drop, crest drop, flat drop</span></label>
+        <label><input type="radio" name="line" value="genon"><span><b>Genon</b>Spine drop and the biggest step-down</span></label>
+        <label><input type="radio" name="line" value="steenbergen"><span><b>Van Steenbergen</b>Caveman, big drop, flip drop</span></label>
+      </fieldset>
+      <button id="go" type="button">Ride</button>
+      <button id="toShop" type="button">Shop<small>Bikes and clothes</small></button>
+      <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
+      <details><summary>Settings</summary>
+        <div class="opts">
+          <label>View<select name="view"></select></label>
+          <label>Steering help<select name="help"><option value="line">Follows the trail</option><option value="free">Balance only</option><option value="off">None</option></select></label>
+          <label>Picture<select name="tier"><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+          <label>Sound<select name="sound"><option value="on">On</option><option value="off">Off</option></select></label>
+        </div>
+        <p id="ultra" hidden>Ultra has real sunlight, light beams through the trees and ground with depth. It is made for strong devices and turns itself down if yours cannot keep up.</p>
+      </details>
+      <details id="how"><summary>Controls</summary>
+        <dl class="keys thumbs">
+          <dt>Left thumb</dt><dd>Steer. Put it down anywhere on the left and slide. In the air it whips the bike sideways</dd>
+          <dt>Pedal, Brake</dt><dd>Your speed is up to you. The number and the Brake pad turn orange when it is time to slow down</dd>
+          <dt>Jump</dt><dd>Hold before a lip and let go on it to pop. To do a trick, slide up, down or sideways just before the lip and stay there until you land</dd>
+        </dl>
+        <div class="kb"><dl class="keys">
+          <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Pedal, brake. Your speed is up to you: the number turns orange when it is time to slow down</dd>
+          <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Steer. In the air, whip the bike sideways</dd>
+          <dt><kbd>Space</kbd></dt><dd>Hold to press into the suspension, let go at the lip to pop</dd>
+          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Backflip, front flip. Hold from just before the lip until you land; let go early and you stop short</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>360 to that side, held the same way. It needs a big jump</dd>
+          <dt><kbd>C</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Next camera, back to the trail, pause</dd>
+        </dl>
+        <p>Prefer riding with the arrow keys? Drop in with <kbd>↑</kbd> and WASD does the tricks. Gamepads work too: triggers pedal and brake, A pops, right stick does tricks.</p></div>
+      </details>
+    </form>
+    <footer>
+      <p>Unofficial fan game. Not affiliated with or endorsed by Red Bull, the UCI, any race organiser or any bike maker named here. Result times and scores are the published 2025 results.</p>
+      <p>Terrain: USGS 3DEP LiDAR, Regione Liguria DTM, Land Salzburg DGM 1 m (CC BY 4.0) via Mapterhorn, Copernicus DEM and Sentinel-2 data, AWS Terrain Tiles. Trees in Leogang: High Resolution Canopy Height Maps (CHM) by Meta and World Resources Institute (CC BY 4.0), source imagery © 2016 Maxar. Streets, lifts and houses: © OpenStreetMap contributors, Overture Maps Foundation. Rendering: three.js.</p>
+    </footer>
+  </div>
+</main>
+
+<section id="shop" hidden aria-label="Shop">
+  <div class="racks">
+    <div class="bar"><button id="shut" type="button">Back</button><output id="till"></output></div>
+    <fieldset class="tabs"><legend class="sr">Department</legend><label><input type="radio" name="slot" value="bike" checked><span>Bikes</span></label><label><input type="radio" name="slot" value="jersey"><span>Jerseys</span></label><label><input type="radio" name="slot" value="trousers"><span>Trousers</span></label><label><input type="radio" name="slot" value="helmet"><span>Helmets</span></label><label><input type="radio" name="slot" value="gloves"><span>Gloves</span></label><label><input type="radio" name="slot" value="goggles"><span>Goggles</span></label><label><input type="radio" name="slot" value="shoes"><span>Shoes</span></label></fieldset>
+    <div id="shelf" role="radiogroup" aria-label="On the shelf"></div>
+    <div class="deal"><p aria-live="polite"><b></b><small></small></p><button id="deal" type="button"></button></div>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div class="tl"><output id="time">0:00.00</output><span id="delta"></span></div>
+  <div class="tr"><button id="camBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7.500h4l1.700-2.500h5.600l1.700 2.500h4v11.500h-17z"/><circle cx="12" cy="13" r="3.600"/></svg><span><small>Camera</small><b></b></span></button><button id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg></button></div>
+  <div id="next"><b></b><span></span><i></i></div>
+  <div class="spd"><output id="kmh">0</output><small>km/h</small></div>
+  <div id="bar" aria-hidden="true"><i></i></div>
+  <div id="air" aria-live="polite"></div>
+  <div id="msg" role="status"><b></b><span></span></div>
+</div>
+<div id="touch" hidden>
+  <div id="steer"><p><svg viewBox="0 0 200 72" aria-hidden="true"><path d="M8 24 3 36l5 12M192 24l5 12-5 12"/><g><path class="bar" d="M34 41c20 0 28-9 46-9h40c18 0 26 9 46 9"/><path class="grip" d="M20 42l26-2M154 40l26 2"/><path class="lever" d="M50 33l-17-8M150 33l17-8"/><circle cx="100" cy="32" r="8"/></g></svg></p><i></i><span>Steer</span></div>
+  <div id="jump"><div class="ring"><span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 10l7-7 7 7"/></svg>Front flip</span><span>Backflip<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2l7 7 7-7"/></svg></span><span>360</span><span>360</span></div><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13.5 12 6.5l7 7M5 19l7-7 7 7"/></svg>Jump</b></div>
+  <div id="power"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="6"/><path d="M24 10.5v4M35.700 17.250l-3.400 2M35.700 30.750l-3.400-2M24 37.500v-4M12.300 30.750l3.400-2M12.300 17.250l3.400 2"/></svg>Brake</b><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11"/><g><path class="arm" d="M24 24 36 12M24 24 12 36"/><path class="arm" d="M31.500 9.500h9M7.500 38.500h9"/></g><circle cx="24" cy="24" r="2.500"/></svg>Pedal</b></div>
+</div>
+
+<dialog id="paused"><h2>Paused</h2><button type="button" data-act="resume">Keep riding</button><button type="button" data-act="reset">Back to the trail</button><button type="button" data-act="restart">Start again</button><button type="button" data-act="menu">Change venue</button></dialog>
+<dialog id="result"><p class="kick"></p><h2></h2><div class="parts"></div><div class="wage"><b></b><span></span></div><table><caption></caption><tbody></tbody></table><div class="acts"><button type="button" data-act="restart">Ride again</button><button type="button" data-act="shop">Shop</button><button type="button" data-act="menu">Change venue</button></div></dialog>
+<dialog id="riders"><h2>Accounts</h2><div id="team" role="radiogroup" aria-label="Which account is riding"></div>
+  <div class="card"><label>Rider name<input id="rName" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Start number<input id="rNo" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+  <p id="where"></p><div class="acts"><button type="button" id="rDone">Done</button><button type="button" id="rNew">New account</button><button type="button" id="rGone">Remove account</button></div></dialog>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
