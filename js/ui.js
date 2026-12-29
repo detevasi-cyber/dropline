@@ -14,7 +14,7 @@ const ui = {
   plain() { F.tier.value = 'high'; store.set('tier', 'high'); sync(); }, // Ultra does not work here
   say(a, b = '', s = 2, cls = '') { const m = $('#msg'); m.className = a ? 'on ' + cls : ''; if (a) { m.children[0].textContent = a; m.children[1].textContent = b; } later('msg', () => m.classList.remove('on'), s); }, // it keeps its colour while it fades
   air(t, names, note, dist, must) { const m = $('#air'); if (t < .45 && !names.length && !must) return; m.innerHTML = ''; const b = document.createElement('b'); b.textContent = names.length ? names.join(' + ') : `${dist.toFixed(0)} m`; m.append(b, `${t.toFixed(1)} s in the air${note ? '. ' + note : ''}`); m.className = 'on'; later('air', () => m.className = '', 2.2); },
-  run(name, L) { this.name = name; this.L = L; this.n = 0; showCam(); $('#delta').textContent = ''; $('#air').className = ''; },
+  run(name, L) { if (!game.o.auto) board.ride(); this.name = name; this.L = L; this.n = 0; showCam(); $('#delta').textContent = ''; $('#air').className = ''; },
   frame(g) { // text at about 12 Hz, so the page itself stays cheap
     if ((this.n = (this.n + 1) % 5) !== 1) return; const s = g.run, i = g.g.i, v = g.r.speed * 3.6; $('#time').textContent = clock(s.t); $('#kmh').textContent = Math.round(v); $('#bar').style.setProperty('--at', `${Math.min(100, i / (this.L.n - 26) * 100)}%`);
     const d = $('#delta'); if (g.w.race && s.going && s.t > 4) { const e = s.t - s.pace[i]; d.textContent = `${e < 0 ? '\u2212' : '+'}${Math.abs(e).toFixed(1)} on winning pace`; d.className = e < .05 ? 'ahead' : 'behind'; }

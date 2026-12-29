@@ -17,7 +17,7 @@ const open = () => kit ??= (async () => {
 })().catch(e => { kit = null; throw e; });
 const pass = async f => { const k = await open(), there = new Promise(r => { inside = r; }); await f(k); await Promise.race([there, wait(6000)]); }; // done when their riders have arrived
 export const door = {
-  can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); }, kit: () => open(), // kit: for the leaderboard (board.js)
+  can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); }, kit: () => open(), base: `projects/${FIREBASE.projectId}/databases/(default)/documents`, // kit and base: for the leaderboard and the counter (board.js)
   get who() { return this.can ? who : null; },
   google: () => pass(({ A, auth }) => A.signInWithPopup(auth, new A.GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' }))), // always ask which one: the device may be shared
   enter: (mail, word) => pass(({ A, auth }) => A.signInWithEmailAndPassword(auth, mail, word)), join: (mail, word) => pass(({ A, auth }) => A.createUserWithEmailAndPassword(auth, mail, word)),

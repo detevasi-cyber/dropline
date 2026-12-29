@@ -20,5 +20,14 @@ service cloud.firestore {
       allow create, update: if own() && sound(request.resource.data);
       allow delete: if own();
     }
+    // how many rides were started each day, and by how many browsers. It names nobody, everybody may look, and it only ever goes up by one, today. js/board.js reckons the day the same way
+    match /days/{day} {
+      function today() { let t = request.time + duration.value(2, 'h'); return string(t.year()) + '-' + string(t.month()) + '-' + string(t.day()); }
+      function oneMore(now, rides, players) { return day == today() && now.keys().hasOnly(['rides', 'players']) && now.rides == rides + 1 && (now.players == players || now.players == players + 1); }
+      allow get: if true;
+      allow list: if request.query.limit <= 400;
+      allow create: if oneMore(request.resource.data, 0, 0);
+      allow update: if oneMore(request.resource.data, resource.data.rides, resource.data.players);
+    }
   }
 }
