@@ -108,7 +108,7 @@
   <form id="mailIn" novalidate><p>Or with your email. The first time, choose a password and press Create account.</p><div class="card"><label>Email<input id="mail" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="word" type="password" name="password" autocomplete="current-password"></label></div>
   <p id="doorSay" role="status"></p><div class="acts"><button id="mIn">Sign in</button><button type="button" id="mNew">Create account</button><button type="button" id="mLost">Forgot password</button><button type="button" id="mShut">Close</button></div></form>
   <p class="fine">Your rider name, number and finished runs go on the leaderboard for everyone to see. Your email is only used to sign you in. It is stored with Google Firebase, and you can delete your account here at any time.</p></dialog>
-<dialog id="board"><h2>Leaderboard</h2><label>Venue<select id="bLine"></select></label><p id="bSay" role="status"></p><div id="ranks"></div><button type="button" id="bMore" hidden>Show more</button>
+<dialog id="board"><h2 tabindex="-1" autofocus>Leaderboard</h2><label>Venue<select id="bLine"></select></label><p id="bSay" role="status"></p><div id="ranks"></div><button type="button" id="bMore" hidden>Show more</button>
   <div class="acts"><p id="bMe"></p><button type="button" id="bIn">Sign in</button><button type="button" id="bName">Change name</button><button type="button" id="bShut">Close</button></div></dialog>
 <script type="module" src="js/ui.js"></script>
 </body>
