@@ -59,7 +59,7 @@ select { min-height: 44px; background: #2a2620; border: 1px solid rgb(245 241 23
 #how p { margin: 0 0 .75rem; }
 kbd { font: inherit; font-weight: 700; display: inline-block; min-width: 1.7em; text-align: center; padding: 0 .4em; border: 1px solid rgb(245 241 232 / .45); border-bottom-width: 3px; }
 footer { margin-top: auto; font-size: 1rem; line-height: 1.35; color: rgb(245 241 232 / .74); }
-footer p { margin: .4rem 0 0; }
+footer p { margin: .4rem 0 0; } footer a { display: inline-block; padding: .5rem 0; color: inherit; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .65), 0 0 18px rgb(0 0 0 / .35); padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)); }
 #hud output { font-weight: 700; font-variant-numeric: tabular-nums; }
