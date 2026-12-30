@@ -1,0 +1,48 @@
+{
+  // Riding together (js/room.js). Everyone in here is signed in, guests as guests. A room is found by its six letters; only the open ones can be listed
+  "rules": {
+    "room": {
+      ".read": "auth != null && query.orderByChild == 'open' && query.equalTo == true && query.limitToFirst <= 50",
+      ".indexOn": "open",
+      "$id": {
+        ".read": "auth != null",
+        // whoever made it may change it, and anybody may clear it away once nobody is in it
+        ".write": "auth != null && $id.matches(/^[A-HJKMNP-Z2-9]{6}$/) && (!data.exists() || data.child('by').val() == auth.uid || (!newData.exists() && !root.child('here').child($id).exists()))",
+        ".validate": "newData.hasChildren(['line', 'open', 'crash', 'by', 'at'])",
+        "line": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]+:[a-z]+$/) && newData.val().length <= 40" },
+        "open": { ".validate": "newData.isBoolean()" },
+        "crash": { ".validate": "newData.isBoolean()" },
+        "by": { ".validate": "newData.val() == auth.uid || newData.val() == data.val()" },
+        "at": { ".validate": "newData.val() == now || newData.val() == data.val()" },
+        "go": { ".write": "auth != null && root.child('here').child($id).exists()", ".validate": "newData.isNumber() && newData.val() > now && newData.val() < now + 20000" },
+        "$other": { ".validate": false }
+      }
+    },
+    "here": {
+      "$id": {
+        ".read": "auth != null",
+        // one account can be here on two devices: its id, a line and something of their own
+        "$who": {
+          ".write": "auth != null && $who.beginsWith(auth.uid + '_') && $who.length <= 40 && (!newData.exists() || root.child('room').child($id).exists())",
+          ".validate": "newData.hasChildren(['name', 'no', 'at'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+          "no": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,3}$/)" },
+          "at": { ".validate": "newData.val() == now || newData.val() == data.val()" },
+          "when": { ".validate": "newData.val() == now || newData.val() == data.val()" },
+          "last": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3600" },
+          "on": { "$slot": { ".validate": "$slot.matches(/^[a-z]{1,12}$/) && newData.isString() && newData.val().length <= 24" } },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "ride": {
+      "$id": {
+        ".read": "auth != null",
+        "$who": {
+          ".write": "auth != null && $who.beginsWith(auth.uid + '_') && (!newData.exists() || root.child('here').child($id).child($who).exists())",
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        }
+      }
+    }
+  }
+}
