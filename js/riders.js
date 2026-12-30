@@ -14,7 +14,7 @@ export function merge(a, b) { // two copies of one rider: the later one decides 
 }
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)), sorted = v => v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
 
-let list = {}, me = null, box = 'riders', told = () => {}, cloud = null, off = null, proven = false, heard = false, sending = Promise.resolve(); const asked = new Set(); // box: whoever signs in with email or Google has one of their own in this browser
+let list = {}, me = null, box = 'riders', told = () => {}, cloud = null, off = null, proven = false, heard = false, gift = false, sending = Promise.resolve(); const asked = new Set(); // box: whoever signs in with email or Google has one of their own in this browser. gift: everything in the shop is theirs
 const keep = () => store.set(box, { me, list });
 function load() { const s = obj(store.get(box)); list = {}; for (const r of Object.values(obj(s.list))) { const c = clean(obj(r)); list[c.id] = c; } me = s.me; if (!list[me] || list[me].gone) me = Object.values(list).find(r => !r.gone)?.id;
   if (!me) { const best = {}; if (box === 'riders') for (const k of ['hardline:hardline', 'rampage:zablotny', 'rampage:genon', 'rampage:steenbergen']) { const v = store.get('best:' + k); if (v) best[k] = v; } const r = clean({ id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), best }); list[r.id] = r; me = r.id; } } // best runs from before there were accounts go to the first rider
@@ -26,8 +26,8 @@ export const riders = {
   add(name, no) { const id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); list[id] = clean({ id, name, no }); me = id; this.change({}); }, pick(id) { if (list[id] && !list[id].gone) { me = id; keep(); told(); } },
   remove(id) { this.change({ gone: true, got: 0, own: {}, on: {}, best: {} }, id); if (id === me) { me = null; keep(); load(); keep(); told(); } }, // a marker stays behind, or another device would bring the rider back
   earn(n) { if (n > 0) this.change({ got: list[me].got + Math.round(n) }); },
-  buy(slot, it) { const k = `${slot}:${it.id}`, r = list[me]; if (!(k in r.own) && it.cost) { if (purse(r) < it.cost) return false; this.change({ own: { ...r.own, [k]: it.cost }, on: { ...r.on, [slot]: it.id } }); return true; } this.change({ on: { ...r.on, [slot]: it.id } }); return true; },
-  has: (slot, it) => !it.cost || `${slot}:${it.id}` in list[me].own,
+  buy(slot, it) { const k = `${slot}:${it.id}`, r = list[me]; if (!this.has(slot, it)) { if (purse(r) < it.cost) return false; this.change({ own: { ...r.own, [k]: it.cost }, on: { ...r.on, [slot]: it.id } }); return true; } this.change({ on: { ...r.on, [slot]: it.id } }); return true; },
+  has: (slot, it) => !it.cost || gift || `${slot}:${it.id}` in list[me].own, gift(on) { gift = !!on; told(); },
   record(k, v) { const was = list[me].best[k] ?? null, better = was === null || (faster(k) ? v < was : v > was); if (better) this.change({ best: { ...list[me].best, [k]: v } }); return { was, better }; },
 };
 // ---- the copy in the cloud

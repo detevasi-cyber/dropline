@@ -7,11 +7,14 @@ const WRONG = 'Email or password is wrong. No account yet? Press Create account.
   'invalid-credential': WRONG, 'user-not-found': WRONG, 'wrong-password': WRONG, 'email-already-in-use': 'This email already has an account. Press Sign in, or use the Google button if you made it with Google.', 'invalid-email': 'Type in your email address.', 'missing-email': 'Type in your email address.', 'missing-password': 'Type in a password.', 'weak-password': 'The password needs at least 6 characters.', 'too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this page and press the button again.', 'popup-closed-by-user': '', 'cancelled-popup-request': '', 'requires-recent-login': 'To be safe, sign out, sign in again and then delete the account within five minutes.',
 };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const GIFTS = ['49100', '0d5dd', '3ba78']; // people who were given the whole shop: the first 20 bits of a hash of their email address, far too few to find the address with
+export const gifted = async (mail, list = GIFTS) => list.includes([...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dropline ' + mail.trim().toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 5));
 let kit = null, inside = () => {}, who = store.get('who'); // kit: Firebase, fetched the first time somebody wants to sign in, or at the start for someone who is. who: remembered, so that their riders are on the page before the network answers
+riders.gift(who?.all);
 const open = () => kit ??= (async () => {
   const [{ initializeApp }, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`../lib/firebase-${n}.js`))), app = initializeApp(FIREBASE), auth = A.getAuth(app), db = F.getFirestore(app), shelf = id => F.collection(db, 'users', id, 'riders');
   A.onAuthStateChanged(auth, u => {
-    who = u && !u.isAnonymous ? { id: u.uid, mail: u.email } : null; /* a guest in a room is not somebody with an account */ store.set('who', who); if (!who) return riders.leave(); const c = shelf(u.uid);
+    who = u && !u.isAnonymous ? { id: u.uid, mail: u.email } : null; /* a guest in a room is not somebody with an account */ store.set('who', who); if (!who) { riders.gift(false); return riders.leave(); } const c = shelf(u.uid); if (u.email) gifted(u.email).then(all => { if (who?.id === u.uid) { who.all = all; store.set('who', who); riders.gift(all); } });
     riders.enter(u.uid, { onSnapshot: (f, bad) => F.onSnapshot(c, { includeMetadataChanges: true }, f, e => { console.error(e); bad(); }), doc: id => ({ set: body => F.setDoc(F.doc(c, id), body) }) }).then(() => inside());
   });
   await auth.authStateReady(); return { A, F, app, auth, db, shelf }; // they may be signed in already, from another tab
