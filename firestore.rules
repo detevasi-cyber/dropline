@@ -1,14 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // guests in a room (database.rules.json) have a number, but no account
+    function known() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     // everyone who is signed in has a corner of their own, and nobody else gets in
     match /users/{uid}/riders/{rider} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if known() && request.auth.uid == uid;
     }
     // the leaderboard: everybody may look, and everyone who is signed in writes their own results, as uid_rider. js/board.js has the same limits
     match /board/{line}/riders/{entry} {
-      function own() { return request.auth != null && entry.split('_')[0] == request.auth.uid; }
-      function limits() { return { 'hardline:hardline': [138, 3600], 'genoa:genoa': [110, 3600], 'leogang:leogang': [124, 3600], 'rampage:zablotny': [0, 100], 'rampage:genon': [0, 100], 'rampage:steenbergen': [0, 100] }; }
+      function own() { return known() && entry.split('_')[0] == request.auth.uid; }
+      function limits() { return { 'hardline:hardline': [138, 3600], 'genoa:genoa': [110, 3600], 'leogang:leogang': [124, 3600], 'redwood:redwood': [100, 3600], 'rampage:zablotny': [0, 100], 'rampage:genon': [0, 100], 'rampage:steenbergen': [0, 100] }; }
       function sound(r) {
         return line in limits() && r.keys().hasAll(['name', 'no', 'best', 'runs']) && r.keys().hasOnly(['name', 'no', 'best', 'runs'])
           && r.name is string && r.name.size() > 0 && r.name.size() <= 16 && r.no is string && r.no.matches('[0-9]{1,3}')

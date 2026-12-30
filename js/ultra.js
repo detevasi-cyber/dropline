@@ -138,9 +138,9 @@ function bloom(k, R) { const p = [], ix = []; for (let i = 0; i < 3; i++) { cons
 const lance = t => .115 * Math.sin(Math.PI * Math.min(1, t * .96 + .02)) ** .8;
 // want: how likely a piece is here (r: its own number from 0 to 1). size in metres. free: how far it may lie askew. pal: its colours
 const KINDS = { genoa: [], /* swept for the race */ redwood: [
-  { g: needled, n: 17000, want: '(1. - path) * mix(.95, .35, green) + path * .10 * edge', size: 'mix(.035, .095, r.z)', free: .45, lift: .004, pal: [[.27, .135, .070], [.20, .095, .052], [.33, .185, .105], [.155, .080, .048], [.24, .145, .090], [.12, .135, .050]], leafy: .25, rough: .75 },
+  { g: needled, n: 17000, want: '(1. - path) * mix(.95, .35, green) + path * .10 * edge', size: 'mix(.035, .095, r.z)', free: .45, lift: .004, pal: [[.24, .160, .098], [.18, .118, .070], [.30, .210, .135], [.140, .092, .056], [.22, .150, .095], [.12, .135, .050]], leafy: .25, rough: .75 },
   { g: twig, n: 3600, want: '(1. - path) * .85 + path * edge * .08', size: 'mix(.07, .40, r.z * r.z)', free: .20, lift: .002, pal: [[.17, .115, .080], [.23, .165, .120], [.10, .068, .048]], rough: .9 },
-  { g: () => strip(5, t => .030 + .012 * Math.sin(t * 9), { fold: 1.1, curl: .10, tip: .012 }), n: 1100, want: '(1. - path) * .8', size: 'mix(.10, .42, r.z * r.z)', free: .22, lift: .006, pal: [[.25, .125, .080], [.18, .085, .055], [.31, .18, .12]], rough: .88 },
+  { g: () => strip(5, t => .030 + .012 * Math.sin(t * 9), { fold: 1.1, curl: .10, tip: .012 }), n: 1100, want: '(1. - path) * .8', size: 'mix(.10, .42, r.z * r.z)', free: .22, lift: .006, pal: [[.20, .155, .110], [.14, .105, .075], [.27, .215, .160]], rough: .88 },
   { g: () => rock(9, 0, { flat: .75, cuts: 5 }), n: 1300, want: '(1. - path * .8)', size: 'mix(.009, .014, r.z)', free: .8, lift: .1, pal: [[.17, .095, .052], [.12, .066, .038]], rough: .9 },
   { g: () => rock(3, 0), n: 9000, want: '(1. - path) * .05 + path * mix(.22, .60, edge)', size: 'mix(.004, .013, r.z * r.z)', free: .7, lift: -.15, pal: [[.24, .165, .105], [.31, .23, .155], [.27, .245, .205], [.17, .11, .07]], rough: .92 },
   { g: () => rock(3, 1), n: 1300, want: '(1. - path) * .08 + path * mix(.05, .40, edge)', size: 'mix(.012, .036, r.z * r.z)', free: .5, lift: -.28, pal: [[.27, .245, .205], [.31, .23, .155], [.20, .18, .16]], rough: .92 },
