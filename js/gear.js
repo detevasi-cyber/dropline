@@ -1,22 +1,23 @@
 // What the shop sells, and what the rider ends up wearing. Prices are in cogs, the bikes in the order of their real prices. Bikes ride with their real weight and travel.
-import { BIKE } from './physics.js';
-const rgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), paint = (h, rough, metal = 0, coat = 1) => [...rgb(h), rough, metal, coat], ink = h => rgb(h), DARK = { gold: paint(0x17181b, .20, .6, 0), accent: paint(0x121315, .34, .1), spring: paint(0x1a1b1d, .4, .3) }; // coat: clear lacquer on top
+import { BIKE } from './physics.js'; import { mountBuilt, lookOf, LOOK } from './parts.js';
+const rgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 // patterns, painted by js/actor.js
 const VENUE = 0, PLAIN = 1, HOOPS = 2, BAND = 3, FADE = 4, PLAID = 5, CAMO = 6, CHECK = 7, BOLT = 8, HALVES = 9, DOTS = 10, FLAMES = 11, DENIM = 12, STRIPE = 13, BONES = 14, KNEES = 15, TOPO = 16, RAYS = 17, SLASH = 18, GRID = 19, PEAKS = 20, WAVES = 21, CARBON = 21, FLAKE = 22, RAGLAN = 23, DYE = 24, SPLASH = 25, CORD = 26, SLEEVES = 27, wear = (p, a, b = a) => [p, rgb(a), rgb(b)];
 export const SHOP = {
   bike: [ // name, weight and travel as published by the maker or measured in a test
-    { id: 'house', name: 'House bike', cost: 0, about: 'The one everyone starts on', kg: 17.5, mm: 200, look: { frame: 'house', text: 'Dropline' } },
-    { id: 'sender', name: 'Canyon Sender CFR', cost: 1800, about: 'Carbon frame, high pivot', kg: 18.5, mm: 200, look: { frame: 'sender', ...DARK, paint: paint(0x1b1c20, .42, .2, .7), trim: paint(0xeeeeea, .35), text: 'Sender', ink: ink(0xe9e8e2) } },
-    { id: 'tues', name: 'YT Tues Core 4', cost: 2000, about: 'Carbon frame, four-bar rear', kg: 16.7, mm: 200, look: { frame: 'tues', paint: paint(0xe6e3da, .30), accent: paint(0xf2600c, .26, .05), text: 'Tues', ink: ink(0x1b1c1e) } },
-    { id: 'session', name: 'Trek Session', cost: 2200, about: 'Alloy frame, high pivot', kg: 17.9, mm: 200, look: { frame: 'session', ...DARK, paint: paint(0x1c6a55, .30, .6), paint2: paint(0x124744, .32, .6), text: 'Session', ink: ink(0xdfeee6) } },
-    { id: 'supreme', name: 'Commencal Supreme DH V5', cost: 2400, about: 'Alloy frame, high pivot, six-bar rear', kg: 18.5, mm: 220, look: { frame: 'supreme', paint: paint(0xeceae4, .32), accent: paint(0xf2720c, .26, .1), spring: paint(0xe8b51c, .35), text: 'Supreme', ink: ink(0x191a1c) } },
-    { id: 'summum', name: 'Mondraker Summum RR', cost: 2600, about: 'Alloy frame, shock squeezed from both ends', kg: 17.8, mm: 200, look: { frame: 'summum', accent: DARK.accent, paint: paint(0x1652b8, .30, .35), fade: paint(0xb9bcc0, .3, .6), fadeAt: [.19, .02, 1, 0], paint2: paint(0x9a9da2, .34, .8), text: 'Summum', ink: ink(0xf1f0ea) } },
-    { id: 'demo', name: 'Specialized Demo Race', cost: 2900, about: 'Alloy frame, shock low in the middle', kg: 17.5, mm: 200, look: { frame: 'demo', ...DARK, paint: paint(0xa39679, .55, 0, .15), spring: paint(0xf0a91a, .32), text: 'Demo', ink: ink(0x1d1c1a) } },
-    { id: 'glory', name: 'Giant Glory Advanced', cost: 3000, about: 'Carbon frame, two short links', kg: 17, mm: 200, look: { frame: 'glory', paint: paint(0xf2b211, .28), fade: paint(0xc2161c, .28), fadeAt: [.44, .16, .55, .835], paint2: paint(0x15224f, .30, .25), accent: paint(0xf2600c, .26, .05), text: 'Glory', ink: ink(0x111a3c) } },
-    { id: 'rallon', name: 'Orbea Rallon DH', cost: 3200, about: 'Carbon frame, upright shock', kg: 16.8, mm: 200, look: { frame: 'rallon', accent: DARK.accent, paint: paint(0x7ce0cc, .28), text: 'Rallon', ink: ink(0x4a1f5e), skin: { a: 'matte' } } },
-    { id: 'gambler', name: 'Scott Gambler RC', cost: 3600, about: 'Carbon frame, shock hidden inside', kg: 16.8, mm: 210, look: { frame: 'gambler', accent: DARK.accent, paint: paint(0xb9dccd, .30), text: 'Gambler', ink: ink(0x17181a) } },
-    { id: 'v10', name: 'Santa Cruz V10', cost: 3800, about: 'Carbon frame, twin-link rear', kg: 16.6, mm: 208, look: { frame: 'v10', accent: DARK.accent, paint: paint(0xc9190f, .24, .05), text: 'V10', ink: ink(0xf3efe4), spring: DARK.spring } },
-    { id: 'a200', name: 'Atherton A.200', cost: 4200, about: 'Carbon tubes in printed titanium lugs', kg: 16.3, mm: 200, look: { frame: 'a200', accent: DARK.accent, paint: paint(0x232427, .50, .1, .35), trim: paint(0x55565a, .42, .85, 0), text: 'A.200', ink: ink(0xc9cace) } },
+    { id: 'own', name: 'Your own build', cost: 0, look: {} }, // put together in the workshop: js/parts.js says what it weighs and looks like
+    { id: 'house', name: 'House bike', cost: 0, about: 'The one everyone starts on', kg: 17.5, mm: 200, look: LOOK.house },
+    { id: 'sender', name: 'Canyon Sender CFR', cost: 1800, about: 'Carbon frame, high pivot', kg: 18.5, mm: 200, look: LOOK.sender },
+    { id: 'tues', name: 'YT Tues Core 4', cost: 2000, about: 'Carbon frame, four-bar rear', kg: 16.7, mm: 200, look: LOOK.tues },
+    { id: 'session', name: 'Trek Session', cost: 2200, about: 'Alloy frame, high pivot', kg: 17.9, mm: 200, look: LOOK.session },
+    { id: 'supreme', name: 'Commencal Supreme DH V5', cost: 2400, about: 'Alloy frame, high pivot, six-bar rear', kg: 18.5, mm: 220, look: LOOK.supreme },
+    { id: 'summum', name: 'Mondraker Summum RR', cost: 2600, about: 'Alloy frame, shock squeezed from both ends', kg: 17.8, mm: 200, look: LOOK.summum },
+    { id: 'demo', name: 'Specialized Demo Race', cost: 2900, about: 'Alloy frame, shock low in the middle', kg: 17.5, mm: 200, look: LOOK.demo },
+    { id: 'glory', name: 'Giant Glory Advanced', cost: 3000, about: 'Carbon frame, two short links', kg: 17, mm: 200, look: LOOK.glory },
+    { id: 'rallon', name: 'Orbea Rallon DH', cost: 3200, about: 'Carbon frame, upright shock', kg: 16.8, mm: 200, look: LOOK.rallon },
+    { id: 'gambler', name: 'Scott Gambler RC', cost: 3600, about: 'Carbon frame, shock hidden inside', kg: 16.8, mm: 210, look: LOOK.gambler },
+    { id: 'v10', name: 'Santa Cruz V10', cost: 3800, about: 'Carbon frame, twin-link rear', kg: 16.6, mm: 208, look: LOOK.v10 },
+    { id: 'a200', name: 'Atherton A.200', cost: 4200, about: 'Carbon tubes in printed titanium lugs', kg: 16.3, mm: 200, look: LOOK.a200 },
   ],
   jersey: [
     { id: 'venue', name: 'Venue colours', cost: 0 }, { id: 'hoops', name: 'Hoops', cost: 150, look: wear(HOOPS, 0x1c3a70, 0xf1eee5) }, { id: 'band', name: 'Chest band', cost: 180, look: wear(BAND, 0x2b2e33, 0xf26a2e) }, { id: 'dusk', name: 'Dusk', cost: 260, look: wear(FADE, 0x27307a, 0xf58a4b) },
@@ -43,6 +44,10 @@ export const SHOP = {
   ],
 };
 export const KITS = { grove: { jersey: wear(FADE, 0xe6dfcb, 0x2f5a3c), trousers: wear(STRIPE, 0x2b2824, 0xc7a66a), helmet: wear(PLAIN, 0xd9cfb6, 0x2f5a3c), gloves: wear(PLAIN, 0x2c2c2d, 0xc7a66a), goggles: wear(PLAIN, 0x1b1c1f, 0xe8a51e), shoes: wear(PLAIN, 0x3a3128, 0x9a6a3c) }, alp: { jersey: wear(FADE, 0xeceae4, 0x9e2229), trousers: wear(STRIPE, 0x25282c, 0xb3262e), helmet: wear(PLAIN, 0xefeeea, 0x9e2229), gloves: wear(PLAIN, 0x2c2c2d, 0xb3262e), goggles: wear(PLAIN, 0xe9e7e0, 0xd8402a), shoes: wear(PLAIN, 0x2a2c30, 0xe3e0d8) }, sea: { jersey: wear(FADE, 0xe4ddcc, 0x12525c), trousers: wear(STRIPE, 0x24282d, 0x2fa3ad), helmet: wear(PLAIN, 0xf1ece0, 0x17646e), gloves: wear(PLAIN, 0x2c2c2d, 0x2fa3ad), goggles: wear(PLAIN, 0x1b1c1f, 0x2fa7c0), shoes: wear(PLAIN, 0xe2ddd0, 0x9a6a3c) }, clay: { jersey: wear(VENUE, 0xeec638, 0x2c2e31), trousers: wear(STRIPE, 0x2c2e31, 0xeec638), helmet: wear(VENUE, 0x35373a, 0xeec638), gloves: wear(PLAIN, 0x2c2c2d, 0xd4b232), goggles: wear(PLAIN, 0x1b1c1f, 0xe8a51e), shoes: wear(PLAIN, 0x26272a, 0x9a6a3c) }, sky: { jersey: wear(VENUE, 0x3e94ac, 0x34363a), trousers: wear(STRIPE, 0x34363a, 0xd96f34), helmet: wear(VENUE, 0xe6e6e2, 0xd96f34), gloves: wear(PLAIN, 0x2c2c2d, 0xc06330), goggles: wear(PLAIN, 0xe6e6e2, 0xf07a22), shoes: wear(PLAIN, 0xd9d5ca, 0x9a6a3c) } }; // what comes free at each venue
-export const item = (slot, id) => SHOP[slot].find(i => i.id === id) || SHOP[slot][0];
-export const outfit = (on, kit, number) => ({ number, ...Object.fromEntries(Object.keys(SHOP).map(s => [s, item(s, on[s]).look || KITS[kit][s]])) }); // on: { slot: id }
-export function mount(id) { const b = item('bike', id), w = BIKE.wheels[0]; BIKE.mb = b.kg; w.travel = b.mm / 1000; w.k1 = 8200 * .2 / w.travel; } // every bike is set up with the same share of its travel used when sitting still
+export const item = (slot, id) => SHOP[slot].find(i => i.id === id) || SHOP[slot].find(i => i.id !== 'own');
+export const ride = (on = {}) => on.bike === 'own' ? lookOf(on) : item('bike', on.bike).look; // what the bike looks like. 'own': the one built in the workshop
+export const outfit = (on, kit, number) => ({ number, ...Object.fromEntries(Object.keys(SHOP).map(s => [s, item(s, on[s]).look || KITS[kit][s]])), bike: ride(on) }); // on: { slot: id }
+const PLAIN_BIKE = structuredClone(BIKE); // as js/physics.js has it: what the complete bikes ride on
+export function mount(on = {}) { // every bike is set up with the same share of its travel used when sitting still
+  Object.assign(BIKE, structuredClone(PLAIN_BIKE)); if (on.bike === 'own') return mountBuilt(on); const b = item('bike', on.bike), w = BIKE.wheels[0]; BIKE.mb = b.kg; w.travel = b.mm / 1000; w.k1 = 8200 * .2 / w.travel;
+}

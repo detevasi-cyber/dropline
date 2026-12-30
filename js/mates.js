@@ -1,5 +1,5 @@
 // The others in a room: their bikes on the trail at the place they are at this very moment, their names, and what happens when two riders touch. The messages come through js/room.js.
-import * as THREE from 'three'; import { Actor, loadRider } from './actor.js'; import { outfit, item } from './gear.js';
+import * as THREE from 'three'; import { Actor, loadRider } from './actor.js'; import { outfit, ride } from './gear.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = (k, dt) => 1 - Math.exp(-k * dt), $ = s => document.querySelector(s);
 const STATES = ['gate', 'ride', 'crash', 'done'], BYTES = 62, mark = id => [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) & 32767, 7) || 1; // mark: a rider in two bytes
 
@@ -63,7 +63,7 @@ class Mate {
 const bury = A => { A.group.removeFromParent(); A.u.tNum.value.dispose(); A.body.material.dispose(); A.body.customDepthMaterial.dispose(); A.bike.traverse(o => o.geometry?.dispose()); A.bike.mat.dispose(); }; // the shape of the body belongs to all of them
 
 export async function muster(game, room) { // everybody else who is here, now and later
-  const rider = await loadRider(false, item('bike', game.on?.bike).look.frame), all = new Map(), make = () => { const a = new Actor({ ...rider, cloth: null }); /* cloth physics for eight would be too much, theirs only looks like wind */ a.dirt(.22, game.w.p.mud); return a; }, add = id => { if (!all.has(id)) all.set(id, new Mate(crew, id)); return all.get(id); }; let spare = make(); // spare: ready to be drawn, so that the first one to turn up does not make the picture stop
+  const rider = await loadRider(false, ride(game.on)), all = new Map(), make = () => { const a = new Actor({ ...rider, cloth: null }); /* cloth physics for eight would be too much, theirs only looks like wind */ a.dirt(.22, game.w.p.mud); return a; }, add = id => { if (!all.has(id)) all.set(id, new Mate(crew, id)); return all.get(id); }; let spare = make(); // spare: ready to be drawn, so that the first one to turn up does not make the picture stop
   const crew = {
     game, room, all, mark: mark(room.live.me), hit: 0, shield: 0, sent: 0, was: '', from: 0, body() { const a = spare || make(); spare = null; return a; }, get held() { const left = (room.live?.go || 0) - room.now(); return left > 0 && left < 9000 ? left : 0; },
     line() { const k = room.slot, L = game.L, i = 2 + (k / 3 | 0) * Math.round(2.5 / L.ds), o = [0, 1, -1][k % 3] * Math.min(.9, L.w[i] - .3), tx = L.x[i + 2] - L.x[i], tz = L.z[i + 2] - L.z[i], l = Math.hypot(tx, tz); game.place(i, 2.8); game.r.reset([L.x[i] - tz / l * o, 0, L.z[i] + tx / l * o], [tx, L.y[i + 2] - L.y[i], tz], 2.8); for (let q = 0; q < 40; q++) game.r.step(.001); this.shield = 4; }, // at the start: rows of three

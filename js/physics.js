@@ -9,14 +9,15 @@ const HA = 63 * Math.PI / 180;               // head angle
 export const BIKE = {
   R: 0.3725,                                  // 29 x 2.5 wheel radius
   wheels: [                                   // hub at full extension, compression direction (both relative to BB)
-    { x: -0.437, y: -0.05, ax: -0.10, ay: 0.995, travel: 0.200, k1: 8200, k3: 1.5e5, cc: 480, cr: 1250 },
-    { x: 0.849, y: -0.025, ax: -Math.cos(HA), ay: Math.sin(HA), travel: 0.200, k1: 7200, k3: 1.5e5, cc: 430, cr: 1100 },
-  ],
+    { x: -0.437, y: -0.05, ax: -0.10, ay: 0.995, travel: 0.200, k1: 8200, k3: 1.5e5, cc: 480, cr: 1250, s0: 0, fr: 0, zone: 0.018 },
+    { x: 0.849, y: -0.025, ax: -Math.cos(HA), ay: Math.sin(HA), travel: 0.200, k1: 7200, k3: 1.5e5, cc: 430, cr: 1100, s0: 0, fr: 0, zone: 0.018 },
+  ],                                          // s0: where the travel starts, so that a bike with less of it stands just as high; fr: friction of cheap seals; zone: length of the rubber bumper at the end
   mb: 17.5, com: [0.12, 0.20],                // bike mass incl. wheels, centre of mass from BB
   Ib: [1.1, 2.5, 2.3],                        // roll, yaw, pitch inertia (wheels as point masses)
   mu: 3.4, Iw: 0.20,                          // unsprung mass per end, wheel spin inertia
   kt: 75e3, ct: 260,                          // tyre radial stiffness and damping (about 1.8 bar)
   mr: 82,                                     // rider in full kit
+  stop: 1, firm: 1, land: 9,                  // brakes against the strongest, stiffness of frame and fork against the best, hardest landing it forgives (m/s). js/parts.js sets all of this for a bike someone built
   power: 1250,                                // a racer's sprint out of a corner, watts; the legs spin out between 56 and 70 km/h
   neutral: [0.06, 0.93], crouch: 0.60, extend: 1.12,
   Iopen: [9.0, 3.4, 9.5], Ituck: [5.2, 2.8, 5.0],
@@ -163,7 +164,7 @@ export class Rider {
       if (this.air > .12) {
         const n = this.wh[0].on ? this.wh[0].n : this.wh[1].n, vn = -(rv[0] * n[0] + rv[1] * n[1] + rv[2] * n[2]);
         this.landing = { t: this.time, air: this.airT, rot: [...this.rot], trick: this.trick, vn, short: this.short }; if (this.trick) { this.spent = true; this.calm = this.time + 1; } this.trick = null;
-        if (vn > 9) this.fail(n[1] < .5 ? 'Came up short' : 'Too heavy: landed flat');       // like a 4 m drop to flat ground
+        if (vn > B.land) this.fail(n[1] < .5 ? 'Came up short' : 'Too heavy: landed flat');       // like a 4 m drop to flat ground
       }
       this.air = 0; this.airT = 0; this.rot[0] = this.rot[1] = this.rot[2] = 0; this.whipped = 0;
     } else {
@@ -222,10 +223,11 @@ export class Rider {
       const wasOn = W.on; W.on = pen > 0;
       const wax = fx * c.ax + ux * c.ay, way = fy * c.ax + uy * c.ay, waz = fz * c.ax + uz * c.ay;       // compression axis, world
       // suspension
-      let fs = c.k1 * W.s + c.k3 * W.s * W.s * W.s; const vs = W.vs, av = Math.abs(vs);
+      const u = W.s - c.s0; let fs = c.k1 * u + c.k3 * u * u * u; const vs = W.vs, av = Math.abs(vs);
       fs += vs > 0 ? c.cc * (av < .4 ? vs : .4 + (vs - .4) * .42) : c.cr * (av < .6 ? vs : -.6 + (vs + .6) * .6);
-      if (W.s > c.travel - .018) fs += 1.6e5 * (W.s - c.travel + .018) + 900 * vs;                        // bottom-out bumper
-      if (W.s < 0) fs += 9e4 * W.s + 500 * vs;                                                            // top-out
+      if (c.fr) fs += c.fr * clamp(vs / .06, -1, 1);
+      if (u > c.travel - c.zone) fs += 1.6e5 * (u - c.travel + c.zone) + 900 * vs;                        // bottom-out bumper
+      if (u < 0) fs += 9e4 * u + 500 * vs;                                                                // top-out
       let Fa = 0; W.fx = W.fy = 0;
       if (W.on) {
         const k = 1 / sw; px *= k; py *= k; pz *= k; const nl = 1 / Math.hypot(nx, ny, nz); nx *= nl; ny *= nl; nz *= nl;
@@ -239,7 +241,7 @@ export class Rider {
         const gx = ty * nz - tz * ny, gy = tz * nx - tx * nz, gz = tx * ny - ty * nx;                      // lateral, right
         const vl = vhx * tx + vhy * ty + vhz * tz, sX = vl - W.om * B.R, sY = vcx * gx + vcy * gy + vcz * gz;
         // tyre deflection with relaxation length; saturates at the friction limit
-        const roll = Math.max(Math.abs(vl), Math.abs(W.om * B.R)), kk = 62e3 * Math.pow(clamp(N / 500, .25, 6), .75), m0 = T.mu(px, pz), sig = .10;
+        const roll = Math.max(Math.abs(vl), Math.abs(W.om * B.R)), kk = 62e3 * B.firm * Math.pow(clamp(N / 500, .25, 6), .75), m0 = T.mu(px, pz), sig = .10;
         if (!wasOn) W.zx = W.zy = 0;
         W.zx += (sX - roll / sig * W.zx) * dt; W.zy += (sY - roll / sig * W.zy) * dt;
         const slide = Math.hypot(sX, sY), lim = m0 * N * (1 - .22 * Math.min(1, slide / 4)); W.slip = slide;
@@ -262,7 +264,7 @@ export class Rider {
         Fx -= wax * fs; Fy -= way * fs; Fz -= waz * fs; Tx -= hY * Az - hZ * Ay; Ty -= hZ * Ax - hX * Az; Tz -= hX * Ay - hY * Ax;
       }
       W.vs += (Fa - fs) / B.mu * dt; W.s += W.vs * dt;
-      if (W.s > c.travel + .012) { W.s = c.travel + .012; if (W.vs > 0) W.vs = 0; } if (W.s < -.012) { W.s = -.012; if (W.vs < 0) W.vs = 0; }
+      const top = c.s0 + c.travel + .012, low = c.s0 - .012; if (W.s > top) { W.s = top; if (W.vs > 0) W.vs = 0; } if (W.s < low) { W.s = low; if (W.vs < 0) W.vs = 0; }
       minN = Math.min(minN, W.N);
     }
 
@@ -270,7 +272,7 @@ export class Rider {
 
     // ---- brakes and pedals act between wheel and frame
     const M = B.mb + B.mr, gN = this.gf / (M * G);
-    let bf = I.brake * 210, br = I.brake * 170;
+    let bf = I.brake * 210 * B.stop, br = I.brake * 170 * B.stop;
     if (this.assist && !crashed && Math.abs(vf) > 1.5) {            // feathering: keep grip in reserve for steering, and the rear wheel on the ground
       const rearShare = this.gf > 50 ? this.wh[0].N / this.gf : .5; bf *= clamp((rearShare - .06) / .13, 0, 1);
       bf = Math.min(bf, .80 * mu * this.wh[1].N * B.R); br = Math.min(br, .60 * mu * this.wh[0].N * B.R);

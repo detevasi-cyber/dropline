@@ -37,7 +37,8 @@
       <button id="go" type="button">Ride</button>
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
       <button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button>
-      <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button></div>
+      <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toBuild" type="button">Workshop<small>Build your own bike</small></button></div>
+      <button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button>
       <button id="toBoard" type="button" data-act="board" hidden>Leaderboard<small>Every score, live</small></button>
       <p id="far" hidden>Rooms to ride with other people and the live leaderboard are on <a href="https://detevasi-cyber.github.io/dropline/" target="_blank" rel="noopener">the game's own website</a>.</p>
       <details><summary>Settings</summary>
@@ -70,7 +71,7 @@
       </details>
     </form>
     <footer>
-      <p>Unofficial fan game. Not affiliated with or endorsed by Red Bull, the UCI, any race organiser or any bike maker named here. Result times and scores are the published 2025 results.</p>
+      <p>Unofficial fan game. Not affiliated with or endorsed by Red Bull, the UCI, any race organiser or any maker of bikes or parts named here. Result times and scores are the published 2025 results.</p>
       <p>Terrain: USGS 3DEP LiDAR, Regione Liguria DTM, Land Salzburg DGM 1 m (CC BY 4.0) via Mapterhorn, Copernicus DEM and Sentinel-2 data, AWS Terrain Tiles. Trees in Leogang and California: High Resolution Canopy Height Maps (CHM) by Meta and World Resources Institute (CC BY 4.0), source imagery © 2016 Maxar. Streets, lifts and houses: © OpenStreetMap contributors, Overture Maps Foundation. Rendering: three.js.</p>
       <p><a href="privacy.html">Privacy policy</a></p>
     </footer>
@@ -79,11 +80,12 @@
 
 <section id="shop" hidden aria-label="Shop">
   <div class="racks">
-    <div class="bar"><button id="shut" type="button">Back</button><output id="till"></output></div>
-    <fieldset class="tabs"><legend class="sr">Department</legend><label><input type="radio" name="slot" value="bike" checked><span>Bikes</span></label><label><input type="radio" name="slot" value="jersey"><span>Jerseys</span></label><label><input type="radio" name="slot" value="trousers"><span>Trousers</span></label><label><input type="radio" name="slot" value="helmet"><span>Helmets</span></label><label><input type="radio" name="slot" value="gloves"><span>Gloves</span></label><label><input type="radio" name="slot" value="goggles"><span>Goggles</span></label><label><input type="radio" name="slot" value="shoes"><span>Shoes</span></label></fieldset>
+    <div class="bar"><button id="shut" type="button">Back</button><select id="brand" aria-label="Maker" hidden><option value="">Maker</option></select><select id="kind" aria-label="Kind of bike" hidden><option value="">Kind</option></select><output id="till"></output></div>
+    <fieldset class="tabs"></fieldset>
     <div id="shelf" role="radiogroup" aria-label="On the shelf"></div>
     <div class="deal"><p aria-live="polite"><b></b><small></small></p><button id="deal" type="button"></button></div>
   </div>
+  <div id="spec" hidden aria-live="polite"></div>
 </section>
 
 <div id="hud" hidden>
