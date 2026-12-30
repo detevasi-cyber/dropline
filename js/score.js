@@ -1,5 +1,5 @@
 // Run scoring. Hardline and Cerro Abajo are races against the clock; the desert run is judged out of 100 in four quarters.
-export const RACE = { hardline: [['Jackson Goldstone', 197.096], ['Asa Vermette', 197.329]], genoa: [['Roger Vieira', 157.798], ['Johannes Fischbach', 159.301], ['Adrien Loron', 159.409], ['Sebastián Holguín', 159.966]], leogang: [['Jackson Goldstone', 177.229], ['Loïc Bruni', 177.288], ['Henri Kiefer', 177.764], ['Lachlan Stevens-McNab', 178.437]] };
+export const RACE = { hardline: [['Jackson Goldstone', 197.096], ['Asa Vermette', 197.329]], genoa: [['Roger Vieira', 157.798], ['Johannes Fischbach', 159.301], ['Adrien Loron', 159.409], ['Sebastián Holguín', 159.966]], leogang: [['Jackson Goldstone', 177.229], ['Loïc Bruni', 177.288], ['Henri Kiefer', 177.764], ['Lachlan Stevens-McNab', 178.437]], redwood: [['Trail builder', 144]] };
 export const JUDGED = [['Hayden Zablotny', 96.00], ['Thomas Genon', 94.35], ['Tom van Steenbergen', 94.00]];
 const TRICK = { back: 7, front: 8.5, spin: 7, whip: 3 };
 export const clock = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(2).padStart(5, '0')}`; };

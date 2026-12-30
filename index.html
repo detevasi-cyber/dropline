@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dropline bike game</title>
-<meta name="claude:search" content="Dropline: a browser downhill mountain bike game with simulated bike and rider physics. Ride the Hardline track at Maydena, Tasmania against the 2025 winning time, the Cerro Abajo urban downhill through the old lanes and stairs of Genoa, Italy, the World Cup downhill track in Leogang, Austria, or three freeride lines at the Rampage venue in Virgin, Utah for a judged score. Terrain, streets and houses come from LiDAR, elevation, map and satellite data. Riding earns cogs to spend in a shop with downhill bikes and clothes; accounts keep a name, a start number, purchases and best runs. Keyboard, gamepad and touch.">
+<meta name="claude:search" content="Dropline: a browser downhill mountain bike game with simulated bike and rider physics. Ride the Hardline track at Maydena, Tasmania against the 2025 winning time, the Cerro Abajo urban downhill through the old lanes and stairs of Genoa, Italy, the World Cup downhill track in Leogang, Austria, three freeride lines at the Rampage venue in Virgin, Utah for a judged score, or Old Growth, a line of massive jumps, drops and berms through a redwood forest in California. Terrain, streets and houses come from LiDAR, elevation, map and satellite data. Riding earns cogs to spend in a shop with downhill bikes and clothes; accounts keep a name, a start number, purchases and best runs. Keyboard, gamepad and touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="css/game.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -13,12 +13,12 @@
 <canvas id="view" tabindex="-1" aria-label="Riding view"></canvas>
 
 <main id="menu">
-  <div class="shots" aria-hidden="true"><img src="assets/hardline.webp" alt="" data-for="hardline"><img src="assets/rampage.webp" alt="" data-for="rampage" loading="lazy"><img src="assets/genoa.webp" alt="" data-for="genoa" loading="lazy"><img src="assets/leogang.webp" alt="" data-for="leogang" loading="lazy"></div>
+  <div class="shots" aria-hidden="true"><img src="assets/hardline.webp" alt="" data-for="hardline"><img src="assets/rampage.webp" alt="" data-for="rampage" loading="lazy"><img src="assets/genoa.webp" alt="" data-for="genoa" loading="lazy"><img src="assets/leogang.webp" alt="" data-for="leogang" loading="lazy"><img src="assets/redwood.webp" alt="" data-for="redwood" loading="lazy"></div>
   <div class="pane">
     <header>
       <h1>Dropline</h1>
       <button id="who" type="button"><i class="plate"></i><span><b></b><small></small></span></button>
-      <p>Four real venues, rebuilt from survey, street and satellite data. You bring the nerve.</p>
+      <p>Four real race venues and a trail of our own in the redwoods, all on real ground. You bring the nerve.</p>
     </header>
     <form id="setup">
       <fieldset class="venue"><legend>Venue</legend>
@@ -26,6 +26,7 @@
         <label><input type="radio" name="course" value="rampage"><span><b>Rampage</b>Virgin, Utah</span></label>
         <label><input type="radio" name="course" value="genoa"><span><b>Cerro Abajo</b>Genoa, Italy</span></label>
         <label><input type="radio" name="course" value="leogang"><span><b>World Cup</b>Leogang, Austria</span></label>
+        <label><input type="radio" name="course" value="redwood"><span><b>Old Growth</b>Redwood forest, California</span></label>
       </fieldset>
       <p id="brief"></p>
       <fieldset class="lines" id="lines" hidden><legend>Line down the ridge</legend>
@@ -69,7 +70,7 @@
     </form>
     <footer>
       <p>Unofficial fan game. Not affiliated with or endorsed by Red Bull, the UCI, any race organiser or any bike maker named here. Result times and scores are the published 2025 results.</p>
-      <p>Terrain: USGS 3DEP LiDAR, Regione Liguria DTM, Land Salzburg DGM 1 m (CC BY 4.0) via Mapterhorn, Copernicus DEM and Sentinel-2 data, AWS Terrain Tiles. Trees in Leogang: High Resolution Canopy Height Maps (CHM) by Meta and World Resources Institute (CC BY 4.0), source imagery © 2016 Maxar. Streets, lifts and houses: © OpenStreetMap contributors, Overture Maps Foundation. Rendering: three.js.</p>
+      <p>Terrain: USGS 3DEP LiDAR, Regione Liguria DTM, Land Salzburg DGM 1 m (CC BY 4.0) via Mapterhorn, Copernicus DEM and Sentinel-2 data, AWS Terrain Tiles. Trees in Leogang and California: High Resolution Canopy Height Maps (CHM) by Meta and World Resources Institute (CC BY 4.0), source imagery © 2016 Maxar. Streets, lifts and houses: © OpenStreetMap contributors, Overture Maps Foundation. Rendering: three.js.</p>
       <p><a href="privacy.html">Privacy policy</a></p>
     </footer>
   </div>
