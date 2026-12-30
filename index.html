@@ -36,9 +36,10 @@
       </fieldset>
       <button id="go" type="button">Ride</button>
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
+      <button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button>
       <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button></div>
       <button id="toBoard" type="button" data-act="board" hidden>Leaderboard<small>Every score, live</small></button>
-      <p id="far" hidden>The live leaderboard is on <a href="https://detevasi-cyber.github.io/dropline/?board" target="_blank" rel="noopener">the game's own website</a>.</p>
+      <p id="far" hidden>Rooms to ride with other people and the live leaderboard are on <a href="https://detevasi-cyber.github.io/dropline/" target="_blank" rel="noopener">the game's own website</a>.</p>
       <details><summary>Settings</summary>
         <div class="opts">
           <label>View<select name="view"></select></label>
@@ -91,6 +92,7 @@
   <div id="next"><b></b><span></span><i></i></div>
   <div class="spd"><output id="kmh">0</output><small>km/h</small></div>
   <div id="bar" aria-hidden="true"><i></i></div>
+  <div id="tags" aria-hidden="true"></div>
   <div id="air" aria-live="polite"></div>
   <div id="msg" role="status"><b></b><span></span></div>
 </div>
@@ -99,6 +101,8 @@
   <div id="jump"><div class="ring"><span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 10l7-7 7 7"/></svg>Front flip</span><span>Backflip<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2l7 7 7-7"/></svg></span><span>360</span><span>360</span></div><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13.5 12 6.5l7 7M5 19l7-7 7 7"/></svg>Jump</b></div>
   <div id="power"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="6"/><path d="M24 10.5v4M35.700 17.250l-3.400 2M35.700 30.750l-3.400-2M24 37.500v-4M12.300 30.750l3.400-2M12.300 17.250l3.400 2"/></svg>Brake</b><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11"/><g><path class="arm" d="M24 24 36 12M24 24 12 36"/><path class="arm" d="M31.500 9.500h9M7.500 38.500h9"/></g><circle cx="24" cy="24" r="2.500"/></svg>Pedal</b></div>
 </div>
+
+<button id="together" type="button" hidden>Start together</button>
 
 <dialog id="paused"><h2>Paused</h2><button type="button" data-act="resume">Keep riding</button><button type="button" data-act="reset">Back to the trail</button><button type="button" data-act="restart">Start again</button><button type="button" data-act="menu">Change venue</button></dialog>
 <dialog id="result"><p class="kick"></p><h2></h2><div class="parts"></div><div class="wage"><b></b><span></span></div><table><caption></caption><tbody></tbody></table><div class="acts"><button type="button" data-act="restart">Ride again</button><button type="button" data-act="board" hidden>Leaderboard</button><button type="button" data-act="shop">Shop</button><button type="button" data-act="menu">Change venue</button></div></dialog>
@@ -109,6 +113,12 @@
   <form id="mailIn" novalidate><p>Or with your email. The first time, choose a password and press Create account.</p><div class="card"><label>Email<input id="mail" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="word" type="password" name="password" autocomplete="current-password"></label></div>
   <p id="doorSay" role="status"></p><div class="acts"><button id="mIn">Sign in</button><button type="button" id="mNew">Create account</button><button type="button" id="mLost">Forgot password</button><button type="button" id="mShut">Close</button></div></form>
   <p class="fine">Your rider name, number and finished runs go on the leaderboard for everyone to see. Your email is only used to sign you in. It is stored with Google Firebase, and you can delete your account here at any time.</p></dialog>
+<dialog id="room"><h2 tabindex="-1" autofocus>Ride together</h2><p id="oSay" role="status"></p>
+  <div id="oOut"><h3>Open rooms</h3><div id="oList"></div><p id="oNone">No open room right now. Make one, and others can walk in.</p>
+    <h3>Make a room</h3><div class="card"><label>Trail<select id="oLine"></select></label><label>Who can come in<select id="oOpen"><option value="open">Everybody (open)</option><option value="private">Only with the code (private)</option></select></label><label>Crash into each other<select id="oNew"><option value="on">On</option><option value="off">Off, ride through</option></select></label><button type="button" id="oMake">Make the room</button></div>
+    <h3>Got a code?</h3><form id="oKnock" class="card" novalidate><label>Room code<input id="oId" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button>Go in</button></form></div>
+  <div id="oIn" hidden><p class="code"><b id="oCode"></b><button type="button" id="oShare">Send the link</button></p><p id="oWhat"></p><ul id="oWho"></ul><button type="button" id="oName">Change your name</button><div class="card"><label>Crash into each other<select id="oHit"><option value="on">On</option><option value="off">Off, ride through</option></select></label><p id="oHitWhy"></p></div></div>
+  <div class="acts"><button type="button" id="oGo" hidden>Ride</button><button type="button" id="oLeave" hidden>Leave the room</button><button type="button" id="oShut">Close</button></div></dialog>
 <dialog id="board"><h2 tabindex="-1" autofocus>Leaderboard</h2><label>Venue<select id="bLine"></select></label><p id="bSay" role="status"></p><div id="ranks"></div><button type="button" id="bMore" hidden>Show more</button>
   <div class="acts"><p id="bMe"></p><button type="button" id="bIn">Sign in</button><button type="button" id="bName">Change name</button><button type="button" id="bShut">Close</button></div></dialog>
 <script type="module" src="js/ui.js"></script>
