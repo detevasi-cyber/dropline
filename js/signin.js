@@ -14,16 +14,16 @@ riders.gift(who?.all);
 const open = () => kit ??= (async () => {
   const [{ initializeApp }, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`../lib/firebase-${n}.js`))), app = initializeApp(FIREBASE), auth = A.getAuth(app), db = F.getFirestore(app), shelf = id => F.collection(db, 'users', id, 'riders');
   A.onAuthStateChanged(auth, u => {
-    who = u && !u.isAnonymous ? { id: u.uid, mail: u.email } : null; /* a guest in a room is not somebody with an account */ store.set('who', who); if (!who) { riders.gift(false); return riders.leave(); } const c = shelf(u.uid); if (u.email) gifted(u.email).then(all => { if (who?.id === u.uid) { who.all = all; store.set('who', who); riders.gift(all); } });
+    who = u && !u.isAnonymous ? { id: u.uid, mail: u.email } : null; /* a guest is not somebody with an account */ store.set('who', who); if (!who) { riders.gift(false); return riders.leave(); } const c = shelf(u.uid); if (u.email) gifted(u.email).then(all => { if (who?.id === u.uid) { who.all = all; store.set('who', who); riders.gift(all); } });
     riders.enter(u.uid, { onSnapshot: (f, bad) => F.onSnapshot(c, { includeMetadataChanges: true }, f, e => { console.error(e); bad(); }), doc: id => ({ set: body => F.setDoc(F.doc(c, id), body) }) }).then(() => inside());
   });
   await auth.authStateReady(); return { A, F, app, auth, db, shelf }; // they may be signed in already, from another tab
 })().catch(e => { kit = null; throw e; });
 let live = null; const rooms = () => live ??= (async () => { const { app } = await open(), D = await import('../lib/firebase-database.js'), rt = D.getDatabase(app, LIVE); return { D, rt, at: p => D.ref(rt, p) }; })().catch(e => { live = null; throw e; });
-const pass = async f => { await door.before(); const k = await open(), there = new Promise(r => { inside = r; }); await f(k); await Promise.race([there, wait(6000)]); }; // done when their riders have arrived
+const pass = async f => { await door.before(); const k = await open(), g = k.auth.currentUser, there = new Promise(r => { inside = r; }); await f(k); if (g?.isAnonymous) door.was = g; await Promise.race([there, wait(6000)]); }; // done when their riders have arrived
 export const door = {
   can: SITES.includes(location.hostname) && !!FIREBASE.apiKey, async open() { await open(); }, kit: () => open(), base: `projects/${FIREBASE.projectId}/databases/(default)/documents`, // kit and base: for the leaderboard and the counter (board.js)
-  before: async () => {}, async live() { const { A, auth } = await open(), n = await rooms(); if (!auth.currentUser) await A.signInAnonymously(auth); return Object.assign(n, { me: auth.currentUser.uid }); }, // before: to do before somebody becomes somebody else. live: for rooms, where whoever has no account rides as a guest
+  before: async () => {}, was: null, async guest() { const k = await open(); if (!k.auth.currentUser) await k.A.signInAnonymously(k.auth); return k; }, async live() { const { auth } = await this.guest(), n = await rooms(); return Object.assign(n, { me: auth.currentUser.uid }); }, // before: to do before somebody becomes somebody else. was: the guest they were until then. guest and live: for the leaderboard and for rooms, where whoever has no account rides as a guest
   get who() { return this.can ? who : null; },
   google: () => pass(({ A, auth }) => A.signInWithPopup(auth, new A.GoogleAuthProvider().setCustomParameters({ prompt: 'select_account' }))), // always ask which one: the device may be shared
   enter: (mail, word) => pass(({ A, auth }) => A.signInWithEmailAndPassword(auth, mail, word)), join: (mail, word) => pass(({ A, auth }) => A.createUserWithEmailAndPassword(auth, mail, word)),
