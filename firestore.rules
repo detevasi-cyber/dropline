@@ -11,7 +11,7 @@ service cloud.firestore {
     match /board/{line}/riders/{entry} {
       function own() { return request.auth != null && entry.split('_')[0] == request.auth.uid; }
       function named(r) { return known() || r.name.matches('Guest [0-9]{5}'); }
-      function limits() { return { 'hardline:hardline': [138, 3600], 'genoa:genoa': [110, 3600], 'leogang:leogang': [124, 3600], 'redwood:redwood': [100, 3600], 'rampage:zablotny': [0, 100], 'rampage:genon': [0, 100], 'rampage:steenbergen': [0, 100] }; }
+      function limits() { return { 'hardline:hardline': [138, 3600], 'genoa:genoa': [110, 3600], 'leogang:leogang': [124, 3600], 'redwood:redwood': [100, 3600], 'timber:timber': [100, 3600], 'rampage:zablotny': [0, 100], 'rampage:genon': [0, 100], 'rampage:steenbergen': [0, 100] }; }
       function sound(r) {
         return line in limits() && r.keys().hasAll(['name', 'no', 'best', 'runs']) && r.keys().hasOnly(['name', 'no', 'best', 'runs'])
           && r.name is string && r.name.size() > 0 && r.name.size() <= 16 && r.no is string && r.no.matches('[0-9]{1,3}')

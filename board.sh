@@ -28,11 +28,11 @@ if ! look; then echo "Making the database for the rooms."
 echo "$URL"; rules() { ask -X PUT "$URL/.settings/rules.json" --data-binary @database.rules.json || fb deploy --only database; }; again rules; echo
 
 echo; echo "Looking whether the website can use all of it now."
-docs=https://firestore.googleapis.com/v1/projects/$P/databases/\(default\)/documents; for d in board/redwood%3Aredwood/riders days; do again curl -fs -o /dev/null "$docs/$d?pageSize=1"; done
+docs=https://firestore.googleapis.com/v1/projects/$P/databases/\(default\)/documents; for d in board/timber%3Atimber/riders days; do again curl -fs -o /dev/null "$docs/$d?pageSize=1"; done
 guest() { curl -sS --fail-with-body -o guest.json -H 'Content-Type: application/json' "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$KEY" -d '{"returnSecureToken":true}'; }; again guest; T=$(pick r.idToken < guest.json) ID=$(pick r.localId < guest.json) # a guest makes a room and clears it away again
 again curl -sS --fail-with-body -o /dev/null -X PUT "$URL/room/TESTER.json?auth=$T" -d "{\"line\":\"redwood:redwood\",\"open\":false,\"crash\":true,\"by\":\"$ID\",\"at\":{\".sv\":\"timestamp\"}}"
 curl -sS --fail-with-body -o /dev/null -X DELETE "$URL/room/TESTER.json?auth=$T"
-run="$docs/board/redwood%3Aredwood/riders/${ID}_test"; as=(-H "Authorization: Bearer $T" -H 'Content-Type: application/json') # and puts a run on the leaderboard and takes it off again
+run="$docs/board/timber%3Atimber/riders/${ID}_test"; as=(-H "Authorization: Bearer $T" -H 'Content-Type: application/json') # and puts a run on the leaderboard and takes it off again
 again curl -sS --fail-with-body -o /dev/null "${as[@]}" -X PATCH "$run" -d '{"fields":{"name":{"stringValue":"Guest 10000"},"no":{"stringValue":"0"},"best":{"integerValue":"3600"},"runs":{"arrayValue":{"values":[{"integerValue":"3600"}]}}}}'
 curl -sS --fail-with-body -o /dev/null "${as[@]}" -X DELETE "$run"; curl -sS -o /dev/null -H 'Content-Type: application/json' "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$KEY" -d "{\"idToken\":\"$T\"}"
-echo; case $URL in *europe-west1*) echo "Finished. Guests are on the leaderboard now.";; *) echo "Almost finished. Copy this line and send it to Claude: $URL";; esac
+echo; case $URL in *europe-west1*) echo "Finished. High Timber is on the leaderboard now.";; *) echo "Almost finished. Copy this line and send it to Claude: $URL";; esac
