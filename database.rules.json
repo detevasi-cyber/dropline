@@ -43,6 +43,47 @@
           ".validate": "newData.isString() && newData.val().length <= 120"
         }
       }
+    },
+    // Friends (js/friends.js), only for whoever has an account. people: the name and number they ride under
+    "people": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $id && auth.token.firebase.sign_in_provider != 'anonymous'",
+        ".validate": "newData.hasChildren(['name', 'no'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+        "no": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,3}$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+    // how $a stands with $b: 'sent' (has asked), 'got' (was asked) or 'yes' (friends). Both sides have to change together and match, so nobody can make themselves the friend of somebody who did not say yes. Either of them may end it
+    "ties": {
+      "$a": {
+        ".read": "auth != null && auth.uid == $a",
+        "$b": {
+          ".write": "auth != null && (auth.uid == $a || auth.uid == $b) && (!newData.exists() ? newData.parent().parent().child($b).child($a).val() == null : $a != $b && root.child('people').child(auth.uid).exists() && (!data.exists() ? newData.val() == (auth.uid == $a ? 'sent' : 'got') && newData.parent().parent().child($b).child($a).val() == (auth.uid == $a ? 'got' : 'sent') : data.val() == (auth.uid == $a ? 'got' : 'sent') && newData.val() == 'yes' && newData.parent().parent().child($b).child($a).val() == 'yes'))"
+        }
+      }
+    },
+    // an entry for every page they have open, which the server clears away when the connection ends. Only friends see it
+    "on": {
+      "$id": {
+        ".read": "auth != null && (auth.uid == $id || root.child('ties').child($id).child(auth.uid).val() == 'yes')",
+        "$tab": { ".write": "auth != null && auth.uid == $id", ".validate": "$tab.length <= 8 && newData.val() == now" }
+      }
+    },
+    // a friend who is in a room asks $to to come in
+    "calls": {
+      "$to": {
+        ".read": "auth != null && auth.uid == $to",
+        "$from": {
+          ".write": "auth != null && (newData.exists() ? auth.uid == $from && root.child('ties').child($to).child($from).val() == 'yes' : auth.uid == $from || auth.uid == $to)",
+          ".validate": "newData.hasChildren(['id', 'line', 'at'])",
+          "id": { ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/) && root.child('here').child(newData.val()).exists()" },
+          "line": { ".validate": "newData.val() == root.child('room').child(newData.parent().child('id').val()).child('line').val()" },
+          "at": { ".validate": "newData.val() == now" },
+          "$other": { ".validate": false }
+        }
+      }
     }
   }
 }
