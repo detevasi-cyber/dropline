@@ -1,0 +1,56 @@
+// The replay: while somebody rides, every picture of the ride is noted down, and afterwards it is played back through the same drawing, with cameras beside the trail. js/film.js films what is shown.
+import { muster } from './mates.js'; import { Film, can, keep } from './film.js';
+const STATES = ['gate', 'ride', 'done', 'crash'], NUM = 49, MOST = 20 * 60 * 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v; // NUM: numbers in a picture, MOST: pictures. shortcut: only the first 20 minutes, more when somebody takes longer
+const wheel = w => [w.s, w.om, +w.on, w.slip || 0, ...w.p], flat = (g, cut, now) => { const r = g.r, I = r.in; return [...r.q, ...r.rq, ...r.x, ...r.v, ...r.rx, ...r.rv, ...wheel(r.wh[0]), ...wheel(r.wh[1]), r.del, r.gload, r.air, r.pred?.t || 0, I.pedal || 0, I.brake || 0, I.whip || 0, r.lean || 0, g.g.i, g.run.t, now, /* from here on nothing lies between two pictures */ +!!r.trick, +!!I.crouch, STATES.indexOf(g.state), +cut]; };
+const SMOOTH = 45; // the first so many numbers change smoothly
+
+export class Tape { // f: the pictures one after another, at: when each was taken, in seconds of riding. marks: falls and landings. heard: what the other riders sent, with their cards
+  f = new Float32Array(NUM * 4096); at = []; marks = []; heard = []; cards = new Map(); t = 0; cut = true; last = {};
+  note(g, dt) {
+    if (g.state === 'gate') return; const n = this.at.length, room = g.crew?.room; this.t += dt; if (n >= MOST || (this.t - this.at[n - 1] < .014 && !this.cut)) return; if (n * NUM === this.f.length) { const f = new Float32Array(this.f.length * 2); f.set(this.f); this.f = f; }
+    if (room && !this.zero) this.zero = room.now(); this.f.set(flat(g, this.cut, room ? (room.now() - this.zero) / 1000 : 0), n * NUM); this.at.push(this.t); this.cut = false; // zero: the clock of the room when this began
+  }
+  mark(m) { this.marks.push({ ...m, t: this.t }); }
+  hear(room, id, text) { const now = room.now(); if (now - this.last[id] < 90) return; this.last[id] = now; this.heard.push([now, id, text]); const c = room.live?.mates.get(id); if (c) this.cards.set(id, c); } // eleven times a second is enough: js/mates.js knows how to fill the gaps
+}
+
+export class Replay { // stands in for the physics: game.play while it runs
+  constructor(game) { this.g = game; this.tape = game.tape; this.t = 0; this.end = this.tape.at.at(-1); this.k = 0; this.still = this.held = false; this.shot = 'track'; this.rest = this.cuts = 0; }
+  async load() { const { g, tape } = this; this.crew = tape.heard.length ? await muster(g, { live: { me: 'me', crash: false, go: 0, mates: tape.cards, rides: new Map() }, slot: 0, now: () => this.now, hear: f => { this.tell = f; }, tell() {}, done() {} }) : null; } // the others get bodies of their own for this
+  start() { const { g } = this; this.was = g.view; this.live = g.crew; this.time = g.run.t; if (this.live) for (const m of this.live.all.values()) { if (m.actor) m.actor.group.visible = false; m.tag.hidden = m.dot.hidden = true; } /* the ones of the room or the race wait unseen */ g.crew = this.crew; g.play = this; g.view = 'tv'; this.seek(0); }
+  stop() { const { g } = this; this.seek(this.end); g.run.t = this.time; this.crew?.end(); g.crew = this.live?.gone ? null : this.live; g.play = null; g.view = this.was; g.state = 'over'; g.snap = g.cut = true; g.stand = null; }
+  seek(t) {
+    const { g, tape } = this; t = clamp(t, 0, this.end); const f = tape.marks.findLast(m => m.fall && m.t <= t); if (f) { const k = this.find(f.t + .001), up = tape.at.findIndex((a, i) => i > k && tape.f[i * NUM + NUM - 2] !== 3); if (up < 0 || tape.at[up] > t) t = f.t - .001; } // into a fall: from its beginning, or there would be no body to show
+    this.t = t; this.ended = false; this.k = this.find(t); this.heard = 0; if (this.crew) for (const m of this.crew.all.values()) { m.a = m.was = m.g = null; if (m.actor) m.actor.group.visible = false; } this.show(true); while (this.heard < tape.heard.length && tape.heard[this.heard][0] < this.now - 700) this.heard++;
+  }
+  find(t) { const A = this.tape.at; let a = 0, b = A.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (A[m] <= t) a = m; else b = m - 1; } return a; } // the last picture before t
+  show(fresh) { // puts the rider where they were at this moment
+    const { g, tape: { f, at, zero = 0 } } = this, r = g.r, n = at.length; while (this.k < n - 1 && at[this.k + 1] <= this.t) { this.k++; if (f[this.k * NUM + NUM - 1]) fresh = true; } const k = this.k, a = k * NUM, b = k < n - 1 && !f[a + NUM + NUM - 1] ? a + NUM : a, u = b > a ? clamp((this.t - at[k]) / (at[k + 1] - at[k]), 0, 1) : 0, near = u < .5 ? a : b, v = [];
+    for (let i = 0; i < NUM; i++) v[i] = i < SMOOTH ? f[a + i] + (f[b + i] - f[a + i]) * u : f[near + i]; for (const o of [0, 4]) { let d = 0, l = 0; for (let i = o; i < o + 4; i++) d += f[a + i] * f[b + i]; for (let i = o; i < o + 4; i++) { v[i] = f[a + i] * (1 - u) + f[b + i] * u * Math.sign(d || 1); l += v[i] ** 2; } for (let i = o; i < o + 4; i++) v[i] /= Math.sqrt(l) || 1; }
+    let i = 0; const take = c => v.slice(i, i += c), one = () => v[i++]; r.q = take(4); r.rq = take(4); r.x = take(3); r.v = take(3); r.rx = take(3); r.rv = take(3); for (const w of r.wh) { w.s = one(); w.om = one(); w.on = one() > .5; w.slip = one(); w.p = take(3); } r.del = one(); r.gload = one(); r.air = one(); r.pred = { t: one() }; r.in = { pedal: one(), brake: one(), whip: one() }; r.lean = one(); g.g.i = Math.round(one()); g.run.t = one(); this.now = zero + one() * 1000; r.trick = one() || null; r.in.crouch = !!one(); const was = g.state; g.state = STATES[one()]; r.crash = g.state === 'crash' ? {} : null; if (g.state === 'done' && was === 'ride') g.cheer = 3;
+    if (fresh) { const h = Math.hypot(r.v[0], r.v[2]) || 1; g.w.actor.rag = null; g.w.actor.wt = 1; g.snap = g.cut = true; g.fade = 0; g.stand = null; g.dir.set(r.v[0] / h, 0, r.v[2] / h); } // back on the trail, or somewhere else on it
+  }
+  direct(dt) { // television: mostly from beside the trail, now and then from the air or alongside, and never from behind a rock
+    const { g } = this, S = g.stand, cut = k => { this.shot = k; g.stand = null; g.snap = g.cut = true; }; this.rest -= dt; if (g.bore(g.r.x[0], g.r.x[2], 5)) { if (this.shot === 'track') cut('chase'); this.rest = Math.max(this.rest, 1); } /* nobody outside sees into an underpass */ if (this.shot !== 'track') { if (this.rest <= 0 && g.r.air < .05 && g.state !== 'crash') cut('track'); return; } if (!S || S === this.stood || g.state === 'crash') return; this.stood = S; if (S.good < .45 || ++this.cuts % 5 === 0) { this.rest = S.good < .45 ? 3 : 4.5; this.other = (this.other ?? -1) + 1; cut(['drone', 'side', 'low'][this.other % 3]); }
+  }
+  tick(dt) {
+    const { g, tape } = this; if (this.still || this.ended || this.held) { g.sound.update({ speed: 0, ground: 0, slip: 0, rough: 0, coasting: false }); return; } const from = this.t; this.t = Math.min(this.end, from + dt); this.show(); this.moved?.(this.t); if (g.view === 'tv') this.direct(dt); if (this.crew) for (let h; (h = tape.heard[this.heard]) && h[0] <= this.now; this.heard++) this.tell('ride', h[1], h[2]);
+    for (const m of tape.marks) if (m.t > from && m.t <= this.t) { if (m.fall) { g.r.rw = m.fall; g.fall(); } else g.land(...m.land); } if (g.state === 'crash' && !g.w.actor.rag) g.fall(); g.body(dt); g.effects(dt); if (this.t >= this.end) { this.ended = true; this.done?.(); }
+  }
+}
+
+// ---- the window
+const $ = s => document.querySelector(s), WHY = { AbortError: '', declined: '', NotAllowedError: 'It is ready. Press Save video.', rate_limited: 'Wait a moment, then press Save video again.', host_unavailable: 'This app cannot save files. Open the game in a browser to save the video.', too_large: 'The video is too big for this app. Let it begin later with the slider.' }; // the player closed a window of the phone or of Claude, or that window wanted a press of its own
+export async function watch(game, words, file, back) { // words: who rides where, for the film. file: what the video is called. back: to the results
+  const R = new Replay(game), B = document.body, bar = $('#pAt'), save = $('#pSave'), say = (t = '') => { $('#pSay').textContent = t; }, off = new AbortController(), on = (el, k, f) => el.addEventListener(k, f, { signal: off.signal }); await R.load(); await document.fonts?.load("700 40px 'Barlow Condensed'").catch(() => {});
+  let film = await can(), wanted = false, ready = null, lock = null; if (game.state !== 'over' || game.tape !== R.tape) return R.crew?.end(); // they rode on before it was ready. film: this device can make one. wanted: it is to be saved when the ride is over. ready: the finished one
+  const cut = () => { if (R.film) { ready = R.film.cut(file); ready.catch(() => {}); R.film = null; } }, roll = () => { cut(); ready = null; if (film) try { R.film = new Film(game, words); R.film.hold(R.still); } catch (e) { console.warn(e); film = false; } save.hidden = !film; }; // the video begins where the player last let go of the slider
+  const look = () => { B.classList.toggle('still', R.still || R.ended); save.textContent = wanted ? 'Stop and save' : 'Save video'; }, awake = () => navigator.wakeLock?.request('screen').then(l => { if (off.signal.aborted) l.release(); else lock = l; }, () => {}); // or a phone goes dark, because nobody touches it
+  const store = async () => { wanted = false; look(); save.disabled = true; say('Making the video'); try { say(await keep(await ready)); } catch (e) { say(e?.say ?? WHY[e?.code] ?? WHY[e?.name] ?? 'The video could not be saved.'); if (!e?.say) console.warn(e); } save.disabled = false; };
+  const go = () => { if (R.ended) { R.seek(0); R.still = false; roll(); say(); } else { R.still = !R.still; if (R.film) R.film.hold(R.still); else roll(); } look(); };
+  const shut = () => { off.abort(); cut(); if (wanted) store(); lock?.release(); R.stop(); B.classList.remove('replay', 'still'); $('#play').hidden = true; back(); }; // what was to be saved is, as far as it was watched
+  R.start(); R.done = () => { cut(); if (wanted) store(); look(); }; R.shut = shut; R.moved = t => { bar.value = t; }; bar.max = R.end; bar.value = 0; say(!film && globalThis.claude ? 'To save the video, ride on detevasi-cyber.github.io/dropline' : ''); roll(); look(); B.classList.add('replay'); $('#play').hidden = false; awake();
+  on($('#pGo'), 'click', go); on($('#pShut'), 'click', shut); on(save, 'click', () => { if (ready) return store(); if (!wanted) { wanted = true; say('It is saved when the ride is over'); return look(); } R.still = true; cut(); store(); });
+  on(bar, 'input', () => { R.held = true; R.film?.hold(true); R.seek(+bar.value); }); for (const k of ['change', 'pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) on(bar, k, () => { if (!R.held) return; R.held = false; roll(); if (!wanted) say(); look(); }); // whichever comes: a phone can take the finger away without a change
+  on(document, 'visibilitychange', () => { R.film?.hold(document.hidden || R.still); if (!document.hidden) awake(); }); on(document, 'keydown', e => { if (e.code === 'Escape') { e.preventDefault(); shut(); } else if (e.code === 'Space' && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); go(); } }); return true;
+}

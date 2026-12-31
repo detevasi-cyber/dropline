@@ -3,11 +3,12 @@ export class Sound {
   constructor() { this.on = true; this.ac = null; }
   start() { // only ever called from a click or key press
     if (this.ac) { this.ac.resume?.().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; let a; try { a = this.ac = new C(); } catch { return; }
-    const n = a.sampleRate * 3 | 0, b = this.noise = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = p * .6 + w * .4; d[i] = w * .5 + p * .7; } this.out = a.createGain(); this.out.gain.value = this.on ? .9 : 0; const c = a.createDynamicsCompressor(); this.out.connect(c).connect(a.destination);
+    const n = a.sampleRate * 3 | 0, b = this.noise = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = p * .6 + w * .4; d[i] = w * .5 + p * .7; } this.out = a.createGain(); this.out.gain.value = this.on ? .9 : 0; const c = this.all = a.createDynamicsCompressor(); this.out.connect(c).connect(a.destination);
     const loop = (type, f, q) => { const s = a.createBufferSource(); s.buffer = b; s.loop = true; const F = a.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = a.createGain(); g.gain.value = 0; s.connect(F).connect(g).connect(this.out); s.start(0, Math.random() * 2); return { s, F, g }; };
     this.wind = loop('bandpass', 500, .5); this.gust = loop('lowpass', 180, .7); this.tyre = loop('lowpass', 300, .8); this.grit = loop('bandpass', 2600, .7); this.skid = loop('bandpass', 1100, 1.6);
     const H = a.createBuffer(1, a.sampleRate / 20 | 0, a.sampleRate), h = H.getChannelData(0); for (const k of [0, .5]) { const o = h.length * k | 0; for (let i = 0; i < 160; i++) h[o + i] = Math.sin(i * 1.05) * Math.exp(-i / 22) + (Math.random() - .5) * Math.exp(-i / 9) * .7; } const s = this.hub = a.createBufferSource(); s.buffer = H; s.loop = true; this.hubG = a.createGain(); this.hubG.gain.value = 0; s.connect(this.hubG).connect(this.out); s.start();
   }
+  tap() { if (!this.ac) return null; if (!this.pipe) this.all.connect(this.pipe = this.ac.createMediaStreamDestination()); return this.pipe.stream; } // what is heard, for a film
   mute(m) { this.on = !m; if (this.ac) this.out.gain.setTargetAtTime(m ? 0 : .9, this.ac.currentTime, .03); }
   set(g, v, t = .05) { g.setTargetAtTime(v, this.ac.currentTime, t); }
   update(o) { // o: speed, ground (0..1), slip, rough, coasting, soft

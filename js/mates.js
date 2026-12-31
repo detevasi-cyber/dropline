@@ -40,7 +40,7 @@ const light = o => { const g = o.geometry; o.castShadow = false; if (o.isInstanc
 class Mate {
   constructor(crew, id) { this.crew = crew; this.id = id; this.a = this.was = this.g = this.actor = null; this.i = this.free = 0; this.tag = document.createElement('b'); this.dot = document.createElement('u'); this.tag.hidden = this.dot.hidden = true; $('#tags').append(this.tag); $('#bar').append(this.dot); }
   dress() { const m = this.crew.room.live?.mates.get(this.id), key = m && JSON.stringify([m.name, m.no, m.on]); if (!m || key === this.key) return; this.key = key; this.wide = 0; this.name = m.name; const p = document.createElement('i'); p.className = 'plate'; p.textContent = m.no; this.tag.replaceChildren(p, m.name); this.actor.wear(outfit(m.on, this.crew.game.w.p.kit, m.no)); }
-  take(text) { const a = unpack(text); if (a && !(this.a?.t > a.t)) { this.was = this.a; this.a = a; if (a.state === 'crash' && this.was?.state !== 'crash' && Math.abs(a.hit) === this.crew.mark) this.crew.struck(this); } }
+  take(text) { const { game, room } = this.crew; if (!game.play) game.tape?.hear(room, this.id, text); const a = unpack(text); if (a && !(this.a?.t > a.t)) { this.was = this.a; this.a = a; if (a.state === 'crash' && this.was?.state !== 'crash' && Math.abs(a.hit) === this.crew.mark) this.crew.struck(this); } }
   tick(now, dt) {
     const a = this.a, { game } = this.crew, w = game.w; if (!a) return; if (!this.actor) { this.actor = this.crew.body(); w.scene.add(this.actor.group); } this.dress();
     const A = this.actor, s = Math.max(0, now - a.t) / 1000, P = ahead(a, s, game.L, w.T), q1 = new THREE.Quaternion(...a.q), back = q1.clone().invert(), q = q1.clone(), gap = this.was ? (a.t - this.was.t) / 1000 : 9; let g = this.g;
@@ -82,7 +82,7 @@ export async function muster(game, room) { // everybody else who is here, now an
         if (h.speed < .3 || t < m.free) continue; m.free = t + 300; /* until their half of it can be seen here */ for (const v of [r.v, r.rv]) { v[0] += h.x * h.speed * .6; v[2] += h.z * h.speed * .6; } if (h.speed > 3.2) return this.fell(m, h.mine); game.sound.burst(900, .10, Math.min(.5, .1 + h.speed * .1), 'lowpass', 1); }
     },
     show() { const names = [], e = game.cam.position, d = m => m.g ? Math.hypot(m.g.x[0] - e.x, m.g.x[2] - e.z) : 1e9; const n = $('#next'), w = n.offsetWidth / 2, x = n.offsetLeft /* its middle: the style sheet hangs it there */, lid = n.className && [x - w, x + w, n.offsetTop + n.offsetHeight]; for (const m of [...all.values()].sort((a, b) => d(a) - d(b))) m.show(game.cam, names, lid); }, over(v) { room.done(v); },
-    end() { room.hear(() => {}); room.tell(null); for (const m of all.values()) m.go(); all.clear(); if (spare) bury(spare); spare = null; $('#together').hidden = true; game.crew = null; },
+    end() { room.hear(() => {}); room.tell(null); for (const m of all.values()) m.go(); all.clear(); if (spare) bury(spare); spare = null; $('#together').hidden = true; this.gone = true; if (game.crew === this) game.crew = null; /* not when it ends behind a replay */ },
   };
   room.hear((what, id, v) => { if (what === 'ride') add(id).take(v); else if (what === 'off') { all.get(id)?.go(); all.delete(id); } else if (what === 'here') { if (game.state === 'over') game.ui.rank?.(); } else if (what === 'left') crew.end(); }); for (const [id, v] of room.live.rides) add(id).take(v); try { spare.wear(outfit({}, game.w.p.kit, '07')); await game.R.compileAsync(spare.group, game.cam, game.w.scene); } catch (e) { console.warn(e); } return crew;
 }
