@@ -19,6 +19,7 @@
       <h1>Dropline</h1>
       <button id="who" type="button"><i class="plate"></i><span><b></b><small></small></span></button>
       <p>Four real race venues and two trails of our own in the forest, all on real ground. You bring the nerve.</p>
+      <button id="news" type="button" hidden></button>
     </header>
     <form id="setup">
       <fieldset class="venue"><legend>Venue</legend>
@@ -38,11 +39,11 @@
       <button id="go" type="button">Ride</button>
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
       <button id="toBots" type="button">Race bots<small>Against the computer</small></button>
-      <button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button>
+      <div class="pair" id="mates"><button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button><button id="toFriends" type="button" hidden>Friends<small>See who is online</small></button></div>
       <div class="pair"><button id="toShop" type="button">Shop<small>Bikes, clothes, your real bike</small></button><button id="toBuild" type="button">Workshop<small>Build your own bike</small></button></div>
       <button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button>
       <button id="toBoard" type="button" data-act="board" hidden>Leaderboard<small>Every score, live</small></button>
-      <p id="far" hidden>Rooms to ride with other people and the live leaderboard are on <a href="https://detevasi-cyber.github.io/dropline/" target="_blank" rel="noopener">the game's own website</a>.</p>
+      <p id="far" hidden>Friends, rooms to ride with other people and the live leaderboard are on <a href="https://detevasi-cyber.github.io/dropline/" target="_blank" rel="noopener">the game's own website</a>.</p>
       <details><summary>Settings</summary>
         <div class="opts">
           <label>View<select name="view"></select></label>
@@ -98,7 +99,7 @@
 
 <div id="hud" hidden>
   <div class="tl"><output id="time">0:00.00</output><b id="spot"></b><span id="delta"></span></div>
-  <div class="tr"><button id="camBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7.500h4l1.700-2.500h5.600l1.700 2.500h4v11.500h-17z"/><circle cx="12" cy="13" r="3.600"/></svg><span><small>Camera</small><b></b></span></button><button id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg></button></div>
+  <div class="tr"><button id="camBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7.500h4l1.700-2.500h5.600l1.700 2.500h4v11.500h-17z"/><circle cx="12" cy="13" r="3.600"/></svg><span><small>Camera</small><b></b></span></button><button id="pauseBtn" type="button" aria-label="Pause"><span id="hail"><small>Invited by</small><b></b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg></button></div>
   <div id="next"><b></b><span></span><i></i></div>
   <div class="spd"><output id="kmh">0</output><small>km/h</small></div>
   <div id="bar" aria-hidden="true"><i></i></div>
@@ -131,8 +132,14 @@
   <div id="oOut"><h3>Open rooms</h3><div id="oList"></div><p id="oNone">No open room right now. Make one, and others can walk in.</p>
     <h3>Make a room</h3><div class="card"><label>Trail<select id="oLine"></select></label><label>Who can come in<select id="oOpen"><option value="open">Everybody (open)</option><option value="private">Only with the code (private)</option></select></label><label>Crash into each other<select id="oNew"><option value="on">On</option><option value="off">Off, ride through</option></select></label><button type="button" id="oMake">Make the room</button></div>
     <h3>Got a code?</h3><form id="oKnock" class="card" novalidate><label>Room code<input id="oId" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"></label><button>Go in</button></form></div>
-  <div id="oIn" hidden><p class="code"><b id="oCode"></b><button type="button" id="oShare">Send the link</button></p><p id="oWhat"></p><ul id="oWho"></ul><button type="button" id="oName">Change your name</button><div class="card"><label>Crash into each other<select id="oHit"><option value="on">On</option><option value="off">Off, ride through</option></select></label><p id="oHitWhy"></p></div></div>
+  <div id="oIn" hidden><p class="code"><b id="oCode"></b><button type="button" id="oShare">Send the link</button></p><p id="oWhat"></p><div id="oCrew"><ul id="oWho"></ul><div id="oCall" hidden><h3>Invite friends</h3><ul id="oFriends" class="folk"></ul><p id="oAlone"></p></div></div><button type="button" id="oName">Change your name</button><div class="card"><label>Crash into each other<select id="oHit"><option value="on">On</option><option value="off">Off, ride through</option></select></label><p id="oHitWhy"></p></div></div>
   <div class="acts"><button type="button" id="oGo" hidden>Ride</button><button type="button" id="oLeave" hidden>Leave the room</button><button type="button" id="oShut">Close</button></div></dialog>
+<dialog id="friends"><h2 tabindex="-1" autofocus>Friends</h2><p id="fSay" role="status"></p>
+  <div id="fOut"><p id="fWhy"></p><button type="button" id="fDoor">Sign in</button></div>
+  <div id="fIn" hidden><div><ul id="fList" class="folk"></ul><p id="fTip"></p></div>
+    <div><h3>Add a friend</h3><button type="button" id="fShare">Send my link</button><p>Your friend opens it and presses Send request. Or look for them on the leaderboard or in a room: press Add friend.</p><p id="fMe"></p><button type="button" id="fName">Change your name</button></div></div>
+  <div class="acts"><button type="button" id="fShut">Close</button></div></dialog>
+<dialog id="call"><h2 id="cWho"></h2><p id="cWhat"></p><div class="acts"><button type="button" id="cYes">Join</button><button type="button" id="cNo">Not now</button></div></dialog>
 <dialog id="board"><h2 tabindex="-1" autofocus>Leaderboard</h2><label>Venue<select id="bLine"></select></label><p id="bSay" role="status"></p><div id="ranks"></div><button type="button" id="bMore" hidden>Show more</button>
   <div class="acts"><p id="bMe"></p><button type="button" id="bIn">Sign in</button><button type="button" id="bOff" hidden></button><button type="button" id="bName">Change name</button><button type="button" id="bShut">Close</button></div></dialog>
 <script type="module" src="js/ui.js"></script>
