@@ -1,5 +1,5 @@
 #!/bin/bash
-# Switches on the leaderboard, the ride counter and the rooms of the Dropline website in the game's Firebase project.
+# Switches on the leaderboard (with guests), the ride counter and the rooms of the Dropline website in the game's Firebase project.
 # Open Cloud Shell with the Google account that owns the project, and paste:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/detevasi-cyber/dropline/sign-in/board.sh)
 # It adds what is missing, deletes nothing and can be run again.
@@ -16,7 +16,7 @@ cd "$(mktemp -d)"; for f in firestore.rules database.rules.json; do curl -fsSL "
 echo '{ "firestore": { "rules": "firestore.rules" }, "database": { "rules": "database.rules.json" } }' > firebase.json
 
 echo; echo "== 1 of 3: the leaderboard and the counter"; fb deploy --only firestore:rules
-echo; echo "== 2 of 3: guests can ride along without an account"; ask -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=signIn.anonymous.enabled" -d '{"signIn":{"anonymous":{"enabled":true}}}' | pick '"Guests: " + (r.signIn.anonymous.enabled ? "yes" : "no")'
+echo; echo "== 2 of 3: guests can ride and be on the leaderboard without an account"; ask -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=signIn.anonymous.enabled" -d '{"signIn":{"anonymous":{"enabled":true}}}' | pick '"Guests: " + (r.signIn.anonymous.enabled ? "yes" : "no")'
 echo; echo "== 3 of 3: the rooms"; gcloud services enable firebasedatabase.googleapis.com --project "$P"; API=https://firebasedatabase.googleapis.com/v1beta/projects/$P/locations
 look() { URL=$(ask "$API/-/instances/$DB" 2>/dev/null | pick 'r.databaseUrl || ""' 2>/dev/null) && [ -n "$URL" ]; }
 make() { look || { printf .; ask -o made.json -X POST "$API/europe-west1/instances?databaseId=$DB" -d '{"type":"DEFAULT_DATABASE"}' > /dev/null 2>&1 || true; look; }; }
@@ -31,5 +31,8 @@ echo; echo "Looking whether the website can use all of it now."
 docs=https://firestore.googleapis.com/v1/projects/$P/databases/\(default\)/documents; for d in board/redwood%3Aredwood/riders days; do again curl -fs -o /dev/null "$docs/$d?pageSize=1"; done
 guest() { curl -sS --fail-with-body -o guest.json -H 'Content-Type: application/json' "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$KEY" -d '{"returnSecureToken":true}'; }; again guest; T=$(pick r.idToken < guest.json) ID=$(pick r.localId < guest.json) # a guest makes a room and clears it away again
 again curl -sS --fail-with-body -o /dev/null -X PUT "$URL/room/TESTER.json?auth=$T" -d "{\"line\":\"redwood:redwood\",\"open\":false,\"crash\":true,\"by\":\"$ID\",\"at\":{\".sv\":\"timestamp\"}}"
-curl -sS --fail-with-body -o /dev/null -X DELETE "$URL/room/TESTER.json?auth=$T"; curl -sS -o /dev/null -H 'Content-Type: application/json' "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$KEY" -d "{\"idToken\":\"$T\"}"
-echo; case $URL in *europe-west1*) echo "Finished. The leaderboard, the counter and the rooms are on.";; *) echo "Almost finished. Copy this line and send it to Claude: $URL";; esac
+curl -sS --fail-with-body -o /dev/null -X DELETE "$URL/room/TESTER.json?auth=$T"
+run="$docs/board/redwood%3Aredwood/riders/${ID}_test"; as=(-H "Authorization: Bearer $T" -H 'Content-Type: application/json') # and puts a run on the leaderboard and takes it off again
+again curl -sS --fail-with-body -o /dev/null "${as[@]}" -X PATCH "$run" -d '{"fields":{"name":{"stringValue":"Guest 10000"},"no":{"stringValue":"0"},"best":{"integerValue":"3600"},"runs":{"arrayValue":{"values":[{"integerValue":"3600"}]}}}}'
+curl -sS --fail-with-body -o /dev/null "${as[@]}" -X DELETE "$run"; curl -sS -o /dev/null -H 'Content-Type: application/json' "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$KEY" -d "{\"idToken\":\"$T\"}"
+echo; case $URL in *europe-west1*) echo "Finished. Guests are on the leaderboard now.";; *) echo "Almost finished. Copy this line and send it to Claude: $URL";; esac
