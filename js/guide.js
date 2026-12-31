@@ -35,8 +35,8 @@ export class Guide {
 }
 
 const wheels = r => [(r.wh[0].hub[0] + r.wh[1].hub[0]) / 2, (r.wh[0].hub[2] + r.wh[1].hub[2]) / 2];      // the wheels follow the line; the body leans well inside it
-export function autopilot(r, g, pace = 1) { // rides the line at the pace it was built for; also what the course builder tests with
-  const [X, Z] = wheels(r); g.update(X, Z); const h = Math.hypot(r.v[0], r.v[2]) || 1, V = r.speed, e = V - g.speed(V) * pace, up = r.air > .05;
+export function autopilot(r, g, pace = 1, side = 0) { // rides the line at the pace it was built for; also what the course builder tests with. side: that many metres to the right of it
+  const [X, Z] = wheels(r); g.update(X, Z); g.off -= side; const h = Math.hypot(r.v[0], r.v[2]) || 1, V = r.speed, e = V - g.speed(V) * pace, up = r.air > .05;
   r.in.kff = up ? 0 : g.curvature(X, Z, r.v[0] / h, r.v[2] / h, V); r.in.brake = up ? 0 : Math.max(0, Math.min(1, e * .55)); r.in.pedal = e < -.4 ? 1 : 0; return V;
 }
 

@@ -3,6 +3,11 @@ export const RACE = { hardline: [['Jackson Goldstone', 197.096], ['Asa Vermette'
 export const JUDGED = [['Hayden Zablotny', 96.00], ['Thomas Genon', 94.35], ['Tom van Steenbergen', 94.00]];
 const TRICK = { back: 7, front: 8.5, spin: 7, whip: 3 };
 export const clock = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(2).padStart(5, '0')}`; };
+export const fresh = L => ({ t: 0, going: false, crashes: 0, hard: 0, air: 0, tricks: [], best: 0, feats: L.feats.filter(f => f.type === 'jump' || f.type === 'roll').map(f => ({ f, weight: 1 + (f.drop || 1) * .25 + (f.D || 3) * .06, done: false })), airRef: L.feats.reduce((a, f) => a + (f.D ? f.D / (f.v * .92) : 0), 0) * .95, tRef: L.bot, fails: {}, whip: 0 }); // a run that has not begun
+export function landed(s, l) { // a landing goes into the run. Returns the tricks it brought, for the screen
+  const names = []; if (l.air > .3) { s.air += l.air; s.best = Math.max(s.best, l.air); if (l.vn > 5.6) s.hard++; const T = l.trick, R = l.rot || [0, 0, 0]; if (T?.flip && Math.abs(R[0]) > 3.4) { const k = T.flip > 0 ? 'back' : 'front'; s.tricks.push(k); names.push(k === 'back' ? 'Backflip' : 'Front flip'); } else if (T?.spin && Math.abs(R[1]) > 3.2) { s.tricks.push('spin'); names.push('360'); } else if (s.whip > .30) { s.tricks.push('whip'); names.push('Whip'); } } s.whip = 0; return names;
+}
+export const passed = (s, i) => { for (const e of s.feats) if (!e.done && i > (e.f.iE || e.f.i0 + 20)) e.done = i < (e.f.iO || e.f.i0) + 400 && !e.miss; }; // the jumps behind a rider who has come down to sample i
 export function judge(run) { // run: { feats: [{ weight, done }], air, airRef, tricks: ['back', ...], hard, crashes, t, tRef }
   const w = run.feats.reduce((s, f) => s + f.weight, 0) || 1, line = 25 * run.feats.reduce((s, f) => s + (f.done ? f.weight : 0), 0) / w, air = 25 * Math.min(1, .86 * run.air / Math.max(run.airRef, .1)), seen = {};
   let trick = 7; for (const k of run.tricks) { seen[k] = (seen[k] || 0) + 1; trick += TRICK[k] * (seen[k] > 1 ? .5 ** (seen[k] - 1) : 1); } trick = Math.min(25, trick);

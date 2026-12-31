@@ -36,6 +36,7 @@
       </fieldset>
       <button id="go" type="button">Ride</button>
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
+      <button id="toBots" type="button">Race bots<small>Against the computer</small></button>
       <button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button>
       <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toBuild" type="button">Workshop<small>Build your own bike</small></button></div>
       <button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button>
@@ -89,7 +90,7 @@
 </section>
 
 <div id="hud" hidden>
-  <div class="tl"><output id="time">0:00.00</output><span id="delta"></span></div>
+  <div class="tl"><output id="time">0:00.00</output><b id="spot"></b><span id="delta"></span></div>
   <div class="tr"><button id="camBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7.500h4l1.700-2.500h5.600l1.700 2.500h4v11.500h-17z"/><circle cx="12" cy="13" r="3.600"/></svg><span><small>Camera</small><b></b></span></button><button id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg></button></div>
   <div id="next"><b></b><span></span><i></i></div>
   <div class="spd"><output id="kmh">0</output><small>km/h</small></div>
@@ -115,6 +116,9 @@
   <form id="mailIn" novalidate><p>Or with your email. The first time, choose a password and press Create account.</p><div class="card"><label>Email<input id="mail" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="word" type="password" name="password" autocomplete="current-password"></label></div>
   <p id="doorSay" role="status"></p><div class="acts"><button id="mIn">Sign in</button><button type="button" id="mNew">Create account</button><button type="button" id="mLost">Forgot password</button><button type="button" id="mShut">Close</button></div></form>
   <p class="fine">Your rider name, number and finished runs go on the leaderboard for everyone to see. Your email is only used to sign you in. It is stored with Google Firebase, and you can delete your account here at any time.</p></dialog>
+<dialog id="bots"><h2 tabindex="-1" autofocus>Race bots</h2><p id="xWhere"></p>
+  <div class="card"><label>How many<select id="xMany"></select></label><label>How good<select id="xGood"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option><option value="3">Pro</option></select></label><label>Crash into each other<select id="xHit"><option value="on">On</option><option value="off">Off, ride through</option></select></label></div>
+  <div class="acts"><button type="button" id="xGo">Race</button><button type="button" id="xShut">Close</button></div></dialog>
 <dialog id="room"><h2 tabindex="-1" autofocus>Ride together</h2><p id="oSay" role="status"></p>
   <div id="oOut"><h3>Open rooms</h3><div id="oList"></div><p id="oNone">No open room right now. Make one, and others can walk in.</p>
     <h3>Make a room</h3><div class="card"><label>Trail<select id="oLine"></select></label><label>Who can come in<select id="oOpen"><option value="open">Everybody (open)</option><option value="private">Only with the code (private)</option></select></label><label>Crash into each other<select id="oNew"><option value="on">On</option><option value="off">Off, ride through</option></select></label><button type="button" id="oMake">Make the room</button></div>
