@@ -16,7 +16,7 @@ export function merge(a, b) { // two copies of one rider: the later one decides 
 const grade = (r, k) => r.form[k] ?? (k in r.best ? levelOf(k.split(':')[1], r.best[k]) - .5 : NaN); // half the last run, half all before it. From before this was kept there is only the best run: they usually ride a little below it
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)), sorted = v => v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
 
-let list = {}, me = null, box = 'riders', told = () => {}, cloud = null, off = null, proven = false, heard = false, gift = false, sending = Promise.resolve(); const asked = new Set(); // box: whoever signs in with email or Google has one of their own in this browser. gift: everything in the shop is theirs
+let list = {}, me = null, box = 'riders', told = () => {}, cloud = null, off = null, proven = false, heard = false, gift = 0, sending = Promise.resolve(); const asked = new Set(); // box: whoever signs in with email or Google has one of their own in this browser. gift: 1: everything in the shop is theirs but the bike with six stars, 2: that one too
 const keep = () => store.set(box, { me, list });
 function load() { const s = obj(store.get(box)); list = {}; for (const r of Object.values(obj(s.list))) { const c = clean(obj(r)); list[c.id] = c; } me = s.me; if (!list[me] || list[me].gone) me = Object.values(list).find(r => !r.gone)?.id;
   if (!me) { const best = {}; if (box === 'riders') for (const k of ['hardline:hardline', 'rampage:zablotny', 'rampage:genon', 'rampage:steenbergen']) { const v = store.get('best:' + k); if (v) best[k] = v; } const r = clean({ id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), best }); list[r.id] = r; me = r.id; } } // best runs from before there were accounts go to the first rider
@@ -29,7 +29,7 @@ export const riders = {
   remove(id) { this.change({ gone: true, got: 0, own: {}, on: {}, best: {}, form: {} }, id); if (id === me) { me = null; keep(); load(); keep(); told(); } }, // a marker stays behind, or another device would bring the rider back
   earn(n) { if (n > 0) this.change({ got: list[me].got + Math.round(n) }); },
   buy(slot, it) { const k = `${slot}:${it.id}`, r = list[me]; if (!this.has(slot, it)) { if (purse(r) < it.cost) return false; this.change({ own: { ...r.own, [k]: it.cost }, on: { ...r.on, [slot]: it.id } }); return true; } this.change({ on: { ...r.on, [slot]: it.id } }); return true; },
-  has: (slot, it) => !it.cost || gift || `${slot}:${it.id}` in list[me].own, gift(on) { gift = !!on; told(); },
+  has: (slot, it) => !it.cost || gift > (it.set ? 1 : 0) || `${slot}:${it.id}` in list[me].own, gift(on) { gift = +on || 0; told(); },
   record(k, v, push = 0) { const { best, form } = list[me], was = best[k] ?? null, better = was === null || (faster(k) ? v < was : v > was), lv = levelOf(k.split(':')[1], v), old = grade(list[me], k), now = Math.max(-2, Math.min(4, (Number.isFinite(old) ? (old + lv) / 2 : lv) + push)), up = now - (this.form(k) ?? now); this.change({ best: better ? { ...best, [k]: v } : best, form: { ...form, [k]: now } }); return { was, better, up }; }, // push: from a race against adaptive bots, up for a win and down for a place in the back half. up: how much better the bots think of them now
   form(k) { const r = list[me], all = Object.keys({ ...r.best, ...r.form }).map(l => grade(r, l)).filter(Number.isFinite), own = grade(r, k); return Number.isFinite(own) ? own : all.length ? all.reduce((a, b) => a + b) / all.length : null; }, // how good they are on a line, a number as in js/score.js. Never ridden: as on the others. null: nothing is known yet
 };
@@ -37,7 +37,7 @@ export const riders = {
 function switchTo(to) { off?.(); off = cloud = null; proven = heard = false; asked.clear(); box = to; load(); told(); }
 async function link() {
   for (let i = 0; i < 20 && !globalThis.claude?.use && globalThis.document; i++) await new Promise(r => setTimeout(r, 500)); // the viewer around the page may arrive after it
-  try { const use = globalThis.claude?.use; if (!use) return; const [db, user] = await Promise.all([use('db'), use('user')]), id = await user?.id(); if (db && id) follow(db.collection('data/users/' + id));
+  try { const use = globalThis.claude?.use; if (!use) return; const [db, user] = await Promise.all([use('db'), use('user')]), id = await user?.id(); if (await user?.isOwner?.()) riders.gift(2); /* whoever this page belongs to is the founder */ if (db && id) follow(db.collection('data/users/' + id));
   } catch { /* no cloud here: the browser's copy is all there is */ }
 }
 function follow(col, done) { // what is there and what is here become one, now and whenever another device changes something
