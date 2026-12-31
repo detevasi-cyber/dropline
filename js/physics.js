@@ -103,6 +103,7 @@ export class Rider {
     this.x = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.L = [0, 0, 0]; this.w = [0, 0, 0];      // bike
     this.rx = [0, 0, 0]; this.rv = [0, 0, 0]; this.rq = [0, 0, 0, 1]; this.rL = [0, 0, 0]; this.rw = [0, 0, 0]; // rider
     this.Ir = [...B.Iopen];
+    this.work = { frame: 0, fork: 0, shock: 0, brakes: 0 };                                                    // what the parts went through since this rider set off, in joules: js/wear.js makes a service of it
     this.wh = B.wheels.map(() => ({ s: 0.06, vs: 0, om: 0, ang: 0, zx: 0, zy: 0, N: 0, on: false, slip: 0, ease: 1, fx: 0, fy: 0, p: [0, 0, 0], n: [0, 1, 0], hub: [0, 0, 0] }));
     this.reset([0, 0, 0], [1, 0, 0]);
   }
@@ -164,7 +165,7 @@ export class Rider {
     // ---- air / ground bookkeeping
     if (grounded) {
       if (this.air > .12) {
-        const n = this.wh[0].on ? this.wh[0].n : this.wh[1].n, vn = -(rv[0] * n[0] + rv[1] * n[1] + rv[2] * n[2]);
+        const n = this.wh[0].on ? this.wh[0].n : this.wh[1].n, vn = -(rv[0] * n[0] + rv[1] * n[1] + rv[2] * n[2]); this.work.frame += vn * vn * (B.mb + B.mr) / 2;
         this.landing = { t: this.time, air: this.airT, rot: [...this.rot], trick: this.trick, vn, short: this.short }; if (this.trick) { this.spent = true; this.calm = this.time + 1; } this.trick = null;
         if (vn > B.land) this.fail(n[1] < .5 ? 'Came up short' : 'Too heavy: landed flat');       // like a 4 m drop to flat ground
       }
@@ -225,9 +226,10 @@ export class Rider {
       const wasOn = W.on; W.on = pen > 0;
       const wax = fx * c.ax + ux * c.ay, way = fy * c.ax + uy * c.ay, waz = fz * c.ax + uz * c.ay;       // compression axis, world
       // suspension
-      const u = W.s - c.s0; let fs = c.k1 * u + c.k3 * u * u * u; const vs = W.vs, av = Math.abs(vs);
+      const u = W.s - c.s0; let fs = c.k1 * u + c.k3 * u * u * u; const vs = W.vs, av = Math.abs(vs), f0 = fs;
       fs += vs > 0 ? c.cc * (av < .4 ? vs : .4 + (vs - .4) * .42) : c.cr * (av < .6 ? vs : -.6 + (vs + .6) * .6);
       if (c.fr) fs += c.fr * clamp(vs / .06, -1, 1);
+      this.work[i ? 'fork' : 'shock'] += (fs - f0) * vs * dt;                                             // the damper turns it into heat
       if (u > c.travel - c.zone) fs += 1.6e5 * (u - c.travel + c.zone) + 900 * vs;                        // bottom-out bumper
       if (u < 0) fs += 9e4 * u + 500 * vs;                                                                // top-out
       let Fa = 0; W.fx = W.fy = 0;
@@ -289,7 +291,7 @@ export class Rider {
     const wv = this.wh[0].om * B.R, pw = I.pedal && !crashed && this.air < .05 && minN > 0 ? Math.min(B.power / Math.max(wv, 2), 340) * B.legs * clamp((19.5 * B.legs - wv) / 4, 0, 1) * B.R * I.pedal : 0;
     for (let i = 0; i < 2; i++) {
       const W = this.wh[i]; let o = W.om + ((i ? 0 : pw) + (W.tq || 0)) / B.Iw * dt; const d = (i ? bf : br) / B.Iw * dt;
-      o = Math.abs(o) <= d ? 0 : o - Math.sign(o) * d; W.om = o; W.ang += o * dt;
+      this.work.brakes += B.Iw * Math.min(d, Math.abs(o)) * Math.abs(o); o = Math.abs(o) <= d ? 0 : o - Math.sign(o) * d; W.om = o; W.ang += o * dt;
     }
 
     // ---- rider: where the hips want to be
