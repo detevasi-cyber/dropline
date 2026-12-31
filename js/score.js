@@ -13,6 +13,10 @@ export function judge(run) { // run: { feats: [{ weight, done }], air, airRef, t
   let trick = 7; for (const k of run.tricks) { seen[k] = (seen[k] || 0) + 1; trick += TRICK[k] * (seen[k] > 1 ? .5 ** (seen[k] - 1) : 1); } trick = Math.min(25, trick);
   const control = Math.max(0, 25 - run.hard * 1.2 - run.crashes * 13 - Math.max(0, run.t / run.tRef - 1.12) * 30); return { line, air, trick, control, total: Math.min(100, line + air + trick + control) };
 }
+// How good somebody rides, as a number: 0 like an Easy bot, 1 Medium, 2 Hard, 3 Pro, and anything between, two steps below and one above. BRINGS: what bots of these seven levels bring home on each line on average, in seconds or points
+const BRINGS = { hardline: [351.1, 290.4, 237.8, 210.8, 190.1, 180.4, 177.5], genoa: [310.4, 246.7, 208.1, 188.5, 177.1, 163.4, 157], leogang: [325.6, 235.2, 192.7, 177.1, 169.8, 162.2, 161.7], redwood: [237.6, 207.3, 193.9, 172.6, 159.5, 147.8, 143.2], zablotny: [57.3, 61.2, 68.4, 74.1, 82.1, 88.9, 91.2], genon: [55.6, 63.2, 68.7, 76.8, 87, 92.3, 94], steenbergen: [53.5, 59.1, 66.1, 73.9, 89.7, 96.6, 97.7] };
+export const between = (l, lv) => { const x = Math.max(0, Math.min(6, lv + 2)), i = Math.min(5, x | 0); return l[i] + (l[i + 1] - l[i]) * (x - i); }; // the value for a level out of seven
+export function levelOf(id, v) { const l = BRINGS[id]; if (!l) return NaN; const up = Math.sign(l[6] - l[0]); let i = 0; while (i < 5 && (v - l[i + 1]) * up > 0) i++; return Math.max(0, Math.min(6, i + (v - l[i]) / (l[i + 1] - l[i]))) - 2; } // and back: how good whoever brought this home is
 // What a run earns, in cogs: a list of [for what, how much]. A run that is broken off still pays for the way down so far
 const PRIZE = { back: 40, front: 50, spin: 45, whip: 10 };
 export function pay(run, { metres, done = false, place = 9, better = false }) { // run: as above. place: 1 is first
