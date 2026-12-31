@@ -17,5 +17,5 @@ export async function loadCourse(name, base, onProgress, line) { // line: the on
     for (let y = 0; y < 128; y++) { const o = (((i / M | 0) * 128 + y) * mask.w + i % M * 128) * 3; m.set(mask.d.subarray(o, o + 384), y * 384); } T.set(a, b, h, m);
   });
   for (const L of J.lines) for (const k of ['x', 'z', 'y', 'w', 'v', 'k']) L[k] = Float32Array.from(L[k]);
-  T.pave = J.pave || 0; J.terrain = T; return J;
+  T.pave = J.pave || 0; J.terrain = T; J.grove = name === 'redwood' || name === 'timber'; return J;
 }

@@ -2,7 +2,7 @@
 import { store, riders, faster } from './riders.js'; import { door } from './signin.js'; import { clock } from './score.js';
 const $ = s => document.querySelector(s), PAGE = 50, MOST = 500; // MOST: runs kept of one rider on one line
 // What a board is called, and what can be real on it: no faster than 0.7 of the winning time, no more than 100 points. firestore.rules has the same numbers
-export const LINES = { 'hardline:hardline': ['Hardline, Maydena', 138], 'genoa:genoa': ['Cerro Abajo, Genoa', 110], 'leogang:leogang': ['World Cup, Leogang', 124], 'redwood:redwood': ['Old Growth, California', 100], 'rampage:zablotny': ['Rampage, Zablotny line', 100], 'rampage:genon': ['Rampage, Genon line', 100], 'rampage:steenbergen': ['Rampage, Van Steenbergen line', 100] };
+export const LINES = { 'hardline:hardline': ['Hardline, Maydena', 138], 'genoa:genoa': ['Cerro Abajo, Genoa', 110], 'leogang:leogang': ['World Cup, Leogang', 124], 'redwood:redwood': ['Old Growth, California', 100], 'timber:timber': ['High Timber, Washington', 100], 'rampage:zablotny': ['Rampage, Zablotny line', 100], 'rampage:genon': ['Rampage, Genon line', 100], 'rampage:steenbergen': ['Rampage, Van Steenbergen line', 100] };
 export const show = (k, v) => faster(k) ? clock(v) : v.toFixed(2);
 const real = (k, v) => Number.isFinite(v) && (faster(k) ? v >= LINES[k][1] && v <= 3600 : v >= 0 && v <= LINES[k][1]), order = k => faster(k) ? (a, b) => a - b : (a, b) => b - a;
 const at = ({ F, db }, line, u, r) => F.doc(db, 'board', line, 'riders', `${u}_${r}`), queue = f => store.set('unsent', f(store.get('unsent', [])).slice(-300));

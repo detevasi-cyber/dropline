@@ -10,10 +10,11 @@ const TRAIL = {
   genoa: [[.4, .55, .71, .805, .89, 1.02, 1.12], [1370, 1448, 1.1], [3383, 3461, 1.1]],
   leogang: [[.5, .75, .95, 1.06, 1.15, 1.28, 1.4], [85, 165, 1.06], [165, 221, 1.2], [221, 361, 1], [361, 385, 1.15], [715, 831, 1.12], [938, 1084, 1.08], [1166, 1319, 1], [2114, 2236, 1.12], [2809, 2951, 1.1], [3127, 3413, 1.28], [3478, 3644, 1.18], [3915, 4050, 1]],
   redwood: [[.2, .35, .5, .73, .89, 1.06, 1.16], [790, 868, 1.03], [1152, 1251, 1.05], [1841, 1927, 1], [2946, 3031, 1], [3196, 3360, 1]],
+  timber: [[.36, .43, .52, .73, .89, 1.06, 1.16]],
   zablotny: [[.6, .68, .75, .9, .98, 1.05, 1.08]], genon: [[.6, .68, .75, .9, .98, 1.05, 1.08]], steenbergen: [[.6, .68, .75, .9, .98, 1.05, 1.08]],
 };
 // How much of their time riders have used after each tenth of the way, as the clock of the winner (run.pace) divides it: measured, a start is slow and some woods are slower than they look
-const SPENT = { hardline: [.086, .191, .289, .384, .491, .585, .689, .785, .89], genoa: [.114, .208, .308, .409, .515, .612, .716, .81, .897], leogang: [.099, .207, .301, .397, .517, .626, .721, .81, .9], redwood: [.127, .218, .318, .413, .509, .603, .708, .804, .898] };
+const SPENT = { hardline: [.086, .191, .289, .384, .491, .585, .689, .785, .89], genoa: [.114, .208, .308, .409, .515, .612, .716, .81, .897], leogang: [.099, .207, .301, .397, .517, .626, .721, .81, .9], redwood: [.127, .218, .318, .413, .509, .603, .708, .804, .898], timber: [.107, .209, .303, .405, .503, .597, .699, .803, .905] };
 export function levelNow(L, { pace, t }, i) { // the level somebody shows who is at sample i now
   const x = Math.min(1, pace[i] / pace[L.n - 26]) * 10, k = Math.min(9, x | 0), l = [0, ...SPENT[L.id], 1]; return levelOf(L.id, t / (l[k] + (l[k + 1] - l[k]) * (x - k)));
 }
@@ -24,7 +25,7 @@ export class Bot {
   start(L, T, k) { this.L = L; this.g = new Guide(L); this.r = new Rider(T); this.r.aidLand = true; this.r.aidBrake = !this.g.steep; this.run = fresh(L); const [, ...care] = TRAIL[L.id]; if (!L.care) { L.care = new Float32Array(L.n).fill(9); for (const [a, b, p] of care) L.care.fill(p, a, b); } this.luck = .99 + Math.random() * .02; this.aim(this.lv); this.wave = Math.random() * 6; this.wait = .05 + Math.random() * .35; this.time = this.acc = this.ch = 0; this.side = 0; this.trick = null; this.fails = {}; this.card.last = 0; const [i, x, d, o] = grid(L, k); this.put(i, x, d, 2.8); this.side = o; this.state = 'gate'; }
   aim(lv, haste = 1) { this.lv = lv; this.pace = between(TRAIL[this.L.id][0], lv) * this.luck * haste; }
   put(i, x, d, v) { const r = this.r; this.g.reset(i); r.reset(x, d, v); r.landing = this.seen = null; for (let k = 0; k < 40; k++) r.step(.001); this.soft = 2.5; this.stuck = 0; this.state = 'ride'; }
-  again() { const { L, g, run } = this, F = restart(L, g.i).F, n = F ? this.fails[F.name] = (this.fails[F.name] || 0) + 1 : 0, { at: i } = restart(L, g.i, n > 1); if (n > 1) { const e = run.feats.find(e => e.f === F); if (e) e.miss = true; } this.side = 0; this.put(i, [L.x[i], 0, L.z[i]], [L.x[i + 2] - L.x[i], L.y[i + 2] - L.y[i], L.z[i + 2] - L.z[i]], i < 8 ? 2.8 : Math.min(L.v[i] * .96, 14)); } // back on the trail after a fall, below a jump that has thrown them twice
+  again() { const { L, g, run } = this, F = restart(L, g.i).F, n = F ? this.fails[F.name] = (this.fails[F.name] || 0) + 1 : 0, { at: i } = restart(L, g.i, n > 1); if (n > 1) { const e = run.feats.find(e => e.f === F); if (e) e.miss = true; } this.side = 0; this.put(i, [L.x[i], 0, L.z[i]], [L.x[i + 2] - L.x[i], L.y[i + 2] - L.y[i], L.z[i + 2] - L.z[i]], i < 8 ? 2.8 : Math.min(L.v[i] * .96, L.go || 14)); } // back on the trail after a fall, below a jump that has thrown them twice
   drive() { // every 8 ms, as for the player
     const { r, g, L } = this, I = r.in, up = r.air > .05, V = r.speed; autopilot(r, g, Math.min(this.pace * (1 + .02 * Math.sin(this.time * .3 + this.wave)), L.care[g.i]), this.side); if (this.state === 'done') { I.kff = I.pedal = I.flip = I.spin = I.whip = 0; I.brake = up ? 0 : .4; return; } // straight on: the trail ends here
     if (g.steep) I.brake = Math.min(I.brake, .6); // Leogang's woods: pulling harder throws them over the bars. Measured: .15 falls a run instead of .73, there without the brake assist

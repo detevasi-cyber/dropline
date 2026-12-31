@@ -20,7 +20,7 @@ export function bumps(T, L) {
 }
 
 export function makeStrew(J, look, plants, hq) {
-  const T = J.terrain, desert = J.name === 'rampage', lime = J.name === 'leogang', grove = J.name === 'redwood' /* shovelled clean: roots stop at the edge */, G = new THREE.Group(), r = rand(77), near = look.arrays, way = ways(J.lines), parts = new Map(), part = (kind, x, z) => { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), k = `${kind},${a},${b}`; let e = parts.get(k); if (!e) { e = { kind, o: V((a + .5) * SPAN, 0, (b + .5) * SPAN), p: [], n: [], a: [], i: [], b: kind === 'root' ? new Build() : null }; e.o.y = T.h(e.o.x, e.o.z); parts.set(k, e); } return e; };
+  const T = J.terrain, desert = J.name === 'rampage', lime = J.name === 'leogang', grove = J.grove /* shovelled clean: roots stop at the edge */, G = new THREE.Group(), r = rand(77), near = look.arrays, way = ways(J.lines), parts = new Map(), part = (kind, x, z) => { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), k = `${kind},${a},${b}`; let e = parts.get(k); if (!e) { e = { kind, o: V((a + .5) * SPAN, 0, (b + .5) * SPAN), p: [], n: [], a: [], i: [], b: kind === 'root' ? new Build() : null }; e.o.y = T.h(e.o.x, e.o.z); parts.set(k, e); } return e; };
   // a stone bedded in the ground: its top follows the bump it sits on, its broken edge drops below the surface
   const slab = (x, z, R, rise) => {
     const d = way(x, z); if (d === -9) return; if (d < R) rise = Math.min(rise, .03); // whatever reaches the ridden width lies flat: nothing looks like an obstacle that is not one

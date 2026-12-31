@@ -167,6 +167,12 @@ const KINDS = { genoa: [], /* swept for the race */ redwood: [
   { g: twig, n: 1100, want: '(1. - path) * .7 * (1. - wall)', size: 'mix(.06, .30, r.z * r.z)', free: .25, lift: .002, pal: [[.30, .235, .175], [.42, .36, .29], [.20, .15, .115]], rough: .9 },
   { g: tuft, n: 2600, want: '(1. - path) * smoothstep(.50, .72, n1.g) * (1. - wall)', size: 'mix(.05, .15, r.z)', free: .2, lift: -.02, pal: [[.50, .41, .22], [.42, .33, .17], [.58, .50, .30]], leafy: .5, rough: .8, stand: 1 },
 ] };
+const star = () => { const p = [0, .02, 0], ix = []; for (let i = 0; i <= 14; i++) { const a = .55 + i / 14 * 5.18, q = i % 2 ? 1 - .10 * Math.abs(i - 7) : .42; p.push(Math.cos(a) * q * .5, .02 + .10 * q * q + .05 * Math.sin(i * 2.1), Math.sin(a) * q * .5); if (i) ix.push(0, i + 1, i); } return done(p, ix); }; // a leaf off a vine maple
+KINDS.timber = [ // as under the redwoods, but wet: fewer needles show, moss stands up between them, and last year's maple leaves lie about
+  { ...KINDS.redwood[0], n: 10000, want: '(1. - path) * mix(.75, .25, green) + path * .08 * edge', pal: [[.17, .115, .070], [.13, .088, .052], [.21, .150, .092], [.10, .068, .042], [.10, .120, .040]] }, ...KINDS.redwood.slice(1),
+  { g: tuft, n: 17000, want: '(1. - path) * mix(.55, .98, green)', size: 'mix(.016, .042, r.z) * mix(.8, 1.15, green)', free: .5, lift: -.05, pal: [[.105, .140, .030], [.075, .105, .022], [.150, .175, .050], [.055, .080, .018]], leafy: .5, rough: .85, stand: 1 },
+  { g: star, n: 1300, want: '(1. - path) * .8 + path * edge * .10', size: 'mix(.045, .085, r.z)', free: .45, lift: .006, pal: [[.33, .20, .070], [.24, .135, .050], [.42, .29, .095], [.17, .095, .040]], leafy: .3, rough: .7 },
+];
 export function litter(name, ground, look, share = 1) {
   const alp = name === 'leogang', G = new THREE.Group(), r = rand(909), f3 = v => `vec3(${v.map(x => x.toFixed(3))})`;
   for (const [i, k] of KINDS[name].entries()) {

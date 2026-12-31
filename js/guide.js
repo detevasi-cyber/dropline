@@ -27,6 +27,10 @@ export class Guide {
   takes(f) { return `${Math.ceil((f.lo + .3) * 3.6)}\u2013${Math.floor((f.hi - .6) * 3.6)} km/h`; }      // a little inside what was measured to land
   next(v) { // the next jump, the distance to it, and whether to pedal ('slow') or brake ('fast') for it. Slow means that rolling from here would reach the lip too slowly: a ramp costs a good deal
     const L = this.L, i = this.i, f = L.feats.find(f => f.type === 'jump' && f.i0 >= i); if (!f) return null; const d = (f.i0 - i) * L.ds, roll = Math.sqrt(Math.max(0, v * v + 19.6 * (L.y[i] - L.y[f.i0]) - ROLL * d));
+    if (f.roll) { // High Timber's take-offs are so high that a sum does not do. For these it was measured which speeds, so many metres before the lip, reach it well by rolling: [metres, slowest, fastest]
+      const R = f.roll, e = R.at(-1), k = Math.max(1, R.findIndex(r => r[0] >= d)), t = Math.max(0, (d - R[k - 1][0]) / (R[k][0] - R[k - 1][0])), far = d > e[0], at = far ? Math.sqrt(Math.max(0, v * v + 19.6 * (L.y[i] - L.y[f.i0 - Math.round(e[0] / L.ds)]) - ROLL * (d - e[0]))) : v, [lo, hi] = far ? [e[1], e[2]] : [1, 2].map(c => R[k - 1][c] + (R[k][c] - R[k - 1][c]) * t);
+      return { f, d, need: at * at - 8 * Math.max(0, d - v * .7) > hi * hi && d < v * 3.5 ? 'fast' : at < lo ? 'slow' : 'good' };
+    }
     return { f, d, need: d < v * 3.5 && this.over(v, f.i0, f.hi - .6) ? 'fast' : roll < f.lo + .3 ? 'slow' : 'good' };
   }
   hot(v) { // time to brake, for a bend, a crest or the next lip? Looks no further than that lip. The numbers are the laxest that keep a rider who trusts nothing but this colour on the bike; at a safe pace it hardly ever shows
