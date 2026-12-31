@@ -12,6 +12,11 @@ const TRAIL = {
   redwood: [[.2, .35, .5, .73, .89, 1.06, 1.16], [790, 868, 1.03], [1152, 1251, 1.05], [1841, 1927, 1], [2946, 3031, 1], [3196, 3360, 1]],
   zablotny: [[.6, .68, .75, .9, .98, 1.05, 1.08]], genon: [[.6, .68, .75, .9, .98, 1.05, 1.08]], steenbergen: [[.6, .68, .75, .9, .98, 1.05, 1.08]],
 };
+// How much of their time riders have used after each tenth of the way, as the clock of the winner (run.pace) divides it: measured, a start is slow and some woods are slower than they look
+const SPENT = { hardline: [.086, .191, .289, .384, .491, .585, .689, .785, .89], genoa: [.114, .208, .308, .409, .515, .612, .716, .81, .897], leogang: [.099, .207, .301, .397, .517, .626, .721, .81, .9], redwood: [.127, .218, .318, .413, .509, .603, .708, .804, .898] };
+export function levelNow(L, { pace, t }, i) { // the level somebody shows who is at sample i now
+  const x = Math.min(1, pace[i] / pace[L.n - 26]) * 10, k = Math.min(9, x | 0), l = [0, ...SPENT[L.id], 1]; return levelOf(L.id, t / (l[k] + (l[k + 1] - l[k]) * (x - k)));
+}
 
 export class Bot {
   ms = 1; // how finely the physics are reckoned: the player's always in steps of 1 ms
@@ -45,9 +50,9 @@ export async function race({ many, how, crash, form = () => null }) { // everyth
   const own = how === 'me', apart = k => (many > 1 ? (own ? k / (many - 1) - 1 : k / (many - 1) / 2 - .25) : 0) + (own ? Math.random() * .3 - .15 : 0); // how far apart they are. Around a player most are a little weaker and the best is about as good, each with better and worse days
   const names = mix(NAMES), all = Array.from({ length: many }, (_, k) => new Bot(k, names[k], own ? 1 : +how + apart(k))), bikes = mix(SHOP.bike.filter(b => b.id !== 'own')), crowd = many > 3 && globalThis.matchMedia?.('(pointer: coarse)').matches; all.forEach((b, k) => { b.card.on.bike = bikes[k].id; if (crowd) b.ms = 2; /* a crowd on a phone: half the work, the same times, a few more falls in the steepest bends */ }); await Promise.all(all.map(b => loadBike(ride(b.card.on), false).catch(() => 0)));
   let t = 0, late = 0, base = 1, known = null, game = null, theirs = null, hear = () => {}; const live = { me: 'me', crash, go: 0, mates: new Map(all.map(b => [b.card.id, b.card])), rides: new Map() };
-  const adapt = () => { // the level the player has shown in this race, weighed against what is known of them: somebody new is followed at once, somebody known only a little, so that riding better than usual still wins
-    const { pace, t } = game.run, share = pace[game.g.i] / pace[game.L.n - 1], lv = game.w.race && share ? base + (levelOf(game.L.id, t / share) - base) * (known === null ? Math.min(1, share * 6) : .4 * share) : base, [pull, low, high] = known === null ? [.012, .7, 1.1] : [.005, .9, 1.06];
-    for (const b of all) b.aim(lv + b.far, clamp(1 - pull * (pace[b.g.i] - pace[game.g.i]), low, high)); // and whoever is far in front takes it easier, whoever is far behind tries harder: seconds between them times pull
+  const adapt = () => { // follows the level the player shows in this race. Somebody new at once, somebody known only beyond half a level from what they usually ride: so far a good day is theirs to win with
+    const { pace } = game.run, i = game.g.i, share = pace[i] / pace[game.L.n - 1], off = game.w.race && share ? levelNow(game.L, game.run, i) - base : 0, slack = known === null ? 0 : .5, lv = base + (off - clamp(off, -slack, slack)) * Math.min(1, share * 6), [pull, low, high] = known === null ? [.012, .7, 1.1] : [.005, .9, 1.06];
+    for (const b of all) b.aim(lv + b.far, clamp(1 - pull * (pace[b.g.i] - pace[i]), low, high)); // and whoever is far in front takes it easier, whoever is far behind tries harder: seconds between them times pull
   };
   return { live, bots: all, own, slot: 0, hint: 'Pedal on Go', now: () => t, hear(f) { hear = f; }, tell() {}, done() {},
     ready(g) { game = g; const mine = { ...BIKE }; mount(); theirs = { ...BIKE }; g.L.judged = !g.w.race; known = own ? form() : null; base = known ?? 1; if (own) all.forEach((b, k) => { b.far = apart(k); b.lv = base + b.far; }); mix(all).forEach((b, k) => b.start(g.L, g.w.T, k + 1)); Object.assign(BIKE, mine); late = 0; live.go = t + 3000; }, // they always sit on a normal downhill bike, whatever the player rides
