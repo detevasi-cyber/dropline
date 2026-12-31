@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dropline bike game</title>
-<meta name="claude:search" content="Dropline: a browser downhill mountain bike game with simulated bike and rider physics. Ride the Hardline track at Maydena, Tasmania against the 2025 winning time, the Cerro Abajo urban downhill through the old lanes and stairs of Genoa, Italy, the World Cup downhill track in Leogang, Austria, three freeride lines at the Rampage venue in Virgin, Utah for a judged score, or Old Growth, a line of massive jumps, drops and berms through a redwood forest in California. Terrain, streets and houses come from LiDAR, elevation, map and satellite data. Riding earns cogs to spend in a shop with downhill bikes and clothes; accounts keep a name, a start number, purchases and best runs. Keyboard, gamepad and touch.">
+<meta name="claude:search" content="Dropline: a browser downhill mountain bike game with simulated bike and rider physics. Ride Hardline in Tasmania, the Cerro Abajo city downhill in Genoa, the World Cup track in Leogang, the Rampage venue in Utah or Old Growth, a line of big jumps through a redwood forest, alone, against bots or in a room with others. A shop and a workshop have bikes, parts and clothes, and a photo of your own mountain bike becomes a copy of it in the game, with its shape, parts and paint. Keyboard, gamepad and touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="css/game.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -38,7 +38,7 @@
       <p id="load" role="status" hidden><span class="track"><i></i></span><em></em></p>
       <button id="toBots" type="button">Race bots<small>Against the computer</small></button>
       <button id="toRoom" type="button" hidden>Ride together<small>Open and private rooms</small></button>
-      <div class="pair"><button id="toShop" type="button">Shop<small>Bikes and clothes</small></button><button id="toBuild" type="button">Workshop<small>Build your own bike</small></button></div>
+      <div class="pair"><button id="toShop" type="button">Shop<small>Bikes, clothes, your real bike</small></button><button id="toBuild" type="button">Workshop<small>Build your own bike</small></button></div>
       <button id="toDoor" type="button" hidden>Sign in<small>Email or Google</small></button>
       <button id="toBoard" type="button" data-act="board" hidden>Leaderboard<small>Every score, live</small></button>
       <p id="far" hidden>Rooms to ride with other people and the live leaderboard are on <a href="https://detevasi-cyber.github.io/dropline/" target="_blank" rel="noopener">the game's own website</a>.</p>
@@ -86,6 +86,12 @@
     <div id="shelf" role="radiogroup" aria-label="On the shelf"></div>
     <div class="deal"><p aria-live="polite"><b></b><small></small></p><button id="deal" type="button"></button></div>
   </div>
+  <div id="snap" class="racks" hidden role="group" aria-label="Your bike from a photo">
+    <div class="bar"><button id="snapBack" type="button">Back</button><output id="snapTill" class="sum"></output></div>
+    <div class="snapped"><canvas id="shot" role="img" aria-label="Your photo"></canvas><i class="life"><i id="snapBar"></i></i><p id="snapSay" role="status"></p><div class="row"><button id="snapMore" type="button">Another photo</button><button id="snapDots" type="button" hidden>Move the points</button><button id="snapWipe" type="button" hidden>Look again</button></div><div id="facts"></div></div>
+    <div id="snapDeal" class="deal"><p aria-live="polite"><b></b><small></small></p><button id="snapGo" type="button"></button></div>
+  </div>
+  <input id="snapFile" type="file" accept="image/*" hidden>
   <div id="spec" hidden aria-live="polite"></div>
 </section>
 
