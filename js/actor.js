@@ -92,7 +92,7 @@ export function joints({ P, S, shL, shR, hiL, hiR, knL, knR, anL, anR }) {
     const front = hs.clone().cross(t).normalize(), u = a.p.clone().sub(k.p), q = Math.max(0, u.dot(front) + .10 * u.length()); a.p.addScaledVector(front, -q * .6); k.p.addScaledVector(front, q * .4);
   }
 }
-const scrap = b => { b.traverse(o => o.geometry?.dispose()); b.mat.dispose(); };
+const scrap = b => b.free();
 export const NAMES = ['P', 'S', 'H', 'shL', 'elL', 'wrL', 'grL', 'hiL', 'knL', 'anL', 'toL', 'shR', 'elR', 'wrR', 'grR', 'hiR', 'knR', 'anR', 'toR'], GROUND = BIKE.wheels[0].y - BIKE.R + .06, turn = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 const NONE = new THREE.Quaternion(), BREEZE = [1.1, 0, .7]; // m/s, there is always a little
 class Spring { constructor(w, z) { this.w = w; this.z = z; this.x = this.v = 0; } to(t, dt) { const n = Math.ceil(dt * 240) || 1, h = dt / n; for (let i = 0; i < n; i++) { this.v += (this.w * this.w * (t - this.x) - 2 * this.z * this.w * this.v) * h; this.x += this.v * h; } return this.x; } } // follows late and swings past

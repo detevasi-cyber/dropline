@@ -19,6 +19,8 @@ export const BIKE = {
   mr: 82,                                     // rider in full kit
   stop: 1, firm: 1, land: 9,                  // brakes against the strongest, stiffness of frame and fork against the best, hardest landing it forgives (m/s). js/parts.js sets all of this for a bike someone built
   power: 1250,                                // a racer's sprint out of a corner, watts; the legs spin out between 56 and 70 km/h
+  legs: 1,                                    // how much harder and faster they push than that
+  grip: 1,                                    // how much more the tyres hold than others. Whatever goes beyond 1 acts on bike and rider together and not at the ground, so that a bike with double grip brakes, pulls and corners twice as hard and still leans, dives and balances like any other
   neutral: [0.06, 0.93], crouch: 0.60, extend: 1.12,
   Iopen: [9.0, 3.4, 9.5], Ituck: [5.2, 2.8, 5.0],
   legF: 5200,                                 // most the arms and legs can push, N
@@ -179,14 +181,14 @@ export class Rider {
     this.ge += ((grounded ? clamp(this.up0 / (B.mb + B.mr), .35 * G, 2.6 * G) : G * Math.max(u0y, .4)) - this.ge) * Math.min(1, dt * 9); const ge = this.ge;     // weight felt, m/s2
     const bank = riding ? Math.atan2(wN.n[0] * r0x + wN.n[2] * r0z, wN.n[0] * u0x + wN.n[1] * u0y + wN.n[2] * u0z) : 0; this.bk += (bank - this.bk) * Math.min(1, dt * 14); const bk = this.bk;  // >0 pushes right
     // ---- steering: the curve asked for, limited by grip and by the bank under the tyres
-    const hold = Math.atan(mu * .64), aR = ge * Math.tan(clamp(bk + hold, .08, 1.18)), aL = ge * Math.tan(clamp(hold - bk, .08, 1.18)), kMax = .40, kR = Math.min(kMax, aR / v2), kL = Math.min(kMax, aL / v2);
-    const kap = clamp((this.st >= 0 ? this.st * kR : this.st * kL) * (this.aidBrake ? 1 - .28 * I.brake : 1) + I.kff, -kL, kR), leanT = riding ? clamp(Math.atan(vh * vh * kap / Math.max(ge, .8 * G * u0y)), -1.1, 1.1) : 0;
+    const hold = Math.atan(mu * .64), more = B.grip - 1, cb = Math.cos(bk), sb = Math.sin(bk), pull = (a, s) => ge * (Math.tan(a) + more * cb * (Math.tan(a) * cb - s * sb)), /* sideways pull of a bike that leans by a on this bank */ aR = pull(clamp(bk + hold, .08, 1.18), 1), aL = pull(clamp(hold - bk, .08, 1.18), -1), kMax = .40, kR = Math.min(kMax, aR / v2), kL = Math.min(kMax, aL / v2);
+    const kap = clamp((this.st >= 0 ? this.st * kR : this.st * kL) * (this.aidBrake ? 1 - .28 * I.brake : 1) + I.kff, -kL, kR), leanT = riding ? clamp(Math.atan((vh * vh * kap / Math.max(ge, .8 * G * u0y) + more * sb * cb) / (1 + more * cb * cb)), -1.1, 1.1) : 0;
     this.leanT = leanT;
     // the fork trails like a caster: the wheel follows its own path over the ground and the rider adds only the slip the turn needs.
     // the turn itself comes from the lean: hold the curve that balances it, with a touch of countersteer to change it
     const qF = this.wh[1].hub, q0 = qF[0] - x[0], q1 = qF[1] - x[1], q2 = qF[2] - x[2], pvx = v[0] + w[1] * q2 - w[2] * q1, pvy = v[1] + w[2] * q0 - w[0] * q2, pvz = v[2] + w[0] * q1 - w[1] * q0;
     const cast = Math.atan2(pvx * r0x + pvz * r0z, Math.max(pvx * fx + pvy * fy + pvz * fz, .5)), vf2 = Math.max(vf * vf, 1), fast = clamp((vf - 1.2) / 1.3, 0, 1), le = leanT - this.lean;
-    const kS = clamp((ge * Math.tan(clamp(this.lean, -1.2, 1.2)) - 3 * le) / vf2, -kMax, kMax), slipT = .074 * (Math.tan(clamp(this.lean - bk, -.75, .75)) - 3 * le / ge) + .06 * (vf * kS + w[0] * u0x + w[1] * u0y + w[2] * u0z);
+    const kS = clamp((pull(clamp(this.lean, -1.2, 1.2), 1) - 3 * le) / vf2, -kMax, kMax), slipT = .074 * (Math.tan(clamp(this.lean - bk, -.75, .75)) - 3 * le / ge) + .06 * (vf * kS + w[0] * u0x + w[1] * u0y + w[2] * u0z);
     const beta = Math.atan2(v[0] * r0x + v[2] * r0z, Math.max(vf, 1));                                                                                          // sliding: point the bike back where it is going
     this.sl = approach(this.sl, clamp(slipT + .28 * (beta - .35 * kS), -.13, .13), dt * 2.4); this.cast += (cast - this.cast) * Math.min(1, dt * 140);
     const delT = riding ? clamp(lerp(Math.atan(1.27 * kap) * (vf < -.3 ? -1 : 1), this.cast + this.sl, fast), -.65, .65) : this.st * .25 * (I.whip ? 0 : 1);
@@ -195,7 +197,7 @@ export class Rider {
     // ---- wheels
     const cd = Math.cos(this.del), sd = -Math.sin(this.del);     // right steer = negative rotation about the up-pointing steering axis
     const kxA = fx * HAx + ux * HAy, kyA = fy * HAx + uy * HAy, kzA = fz * HAx + uz * HAy;
-    let cfx = 0, cfy = 0, cfz = 0, minN = 1e9;
+    let cfx = 0, cfy = 0, cfz = 0, minN = 1e9, exx = 0, exy = 0, exz = 0; const bite = more ? 1.2 : 1; /* that bike brakes a little closer to the limit of its tyres, to make up for the moment it takes to grab */
     this.gf = 0;
     for (let i = 0; i < 2; i++) {
       const c = B.wheels[i], W = this.wh[i];
@@ -241,13 +243,13 @@ export class Rider {
         const gx = ty * nz - tz * ny, gy = tz * nx - tx * nz, gz = tx * ny - ty * nx;                      // lateral, right
         const vl = vhx * tx + vhy * ty + vhz * tz, sX = vl - W.om * B.R, sY = vcx * gx + vcy * gy + vcz * gz;
         // tyre deflection with relaxation length; saturates at the friction limit
-        const roll = Math.max(Math.abs(vl), Math.abs(W.om * B.R)), kk = 62e3 * B.firm * Math.pow(clamp(N / 500, .25, 6), .75), m0 = T.mu(px, pz), sig = .10;
+        const roll = Math.max(Math.abs(vl), Math.abs(W.om * B.R)), kk = 62e3 * B.firm * B.grip * Math.pow(clamp(N / 500, .25, 6), .75), m0 = T.mu(px, pz) * B.grip, sig = .10;
         if (!wasOn) W.zx = W.zy = 0;
         W.zx += (sX - roll / sig * W.zx) * dt; W.zy += (sY - roll / sig * W.zy) * dt;
         const slide = Math.hypot(sX, sY), lim = m0 * N * (1 - .22 * Math.min(1, slide / 4)); W.slip = slide;
         let f1 = -kk * W.zx - 90 * sX, f2 = -kk * W.zy - 90 * sY; const fm = Math.hypot(f1, f2);
         if (fm > lim) { const s = lim / fm; f1 *= s; f2 *= s; const zs = Math.min(1, lim / (kk * Math.hypot(W.zx, W.zy) + 1e-6)); W.zx *= zs; W.zy *= zs; }
-        W.fx = f1; W.fy = f2;
+        W.fx = f1; W.fy = f2; W.tq = -f1 * B.R; if (more) { const e = 1 - 1 / B.grip / bite, h = more / B.grip; exx += tx * f1 * e + gx * f2 * h; exy += ty * f1 * e + gy * f2 * h; exz += tz * f1 * e + gz * f2 * h; f1 *= 1 - e; f2 *= 1 - h; }
         const rr = -(T.crr ? T.crr(px, pz) : .028) * N * clamp(vl * 2, -1, 1);                             // rolling resistance, at the hub
         const X = nx * N + tx * f1 + gx * f2, Y = ny * N + ty * f1 + gy * f2, Z = nz * N + tz * f1 + gz * f2;
         cfx += X; cfy += Y; cfz += Z;
@@ -255,7 +257,7 @@ export class Rider {
         const Ax = X + wax * D + tx * rr, Ay = Y + way * D + ty * rr, Az = Z + waz * D + tz * rr;
         Fx += Ax; Fy += Ay; Fz += Az;
         Tx += rY * Az - rZ * Ay; Ty += rZ * Ax - rX * Az; Tz += rX * Ay - rY * Ax;
-        W.tq = -f1 * B.R; this.gf += N;
+        this.gf += N;
       } else {
         W.N = 0; W.slip = 0; W.tq = 0;
         const hX = Hx - x[0], hY = Hy - x[1], hZ = Hz - x[2], Ax = wax * fs, Ay = way * fs, Az = waz * fs;
@@ -272,18 +274,19 @@ export class Rider {
 
     // ---- brakes and pedals act between wheel and frame
     const M = B.mb + B.mr, gN = this.gf / (M * G);
-    let bf = I.brake * 210 * B.stop, br = I.brake * 170 * B.stop;
+    if (more) { const a = B.mb / M, b = B.mr / M; Fx += exx * a; Fy += exy * a; Fz += exz * a; RFx += exx * b; RFy += exy * b; RFz += exz * b; }
+    let bf = I.brake * 210 * B.stop, br = I.brake * 170 * B.stop; const hold2 = mu * B.grip * bite;
     if (this.assist && !crashed && Math.abs(vf) > 1.5) {            // feathering: keep grip in reserve for steering, and the rear wheel on the ground
       const rearShare = this.gf > 50 ? this.wh[0].N / this.gf : .5; bf *= clamp((rearShare - .06) / .13, 0, 1);
-      bf = Math.min(bf, .80 * mu * this.wh[1].N * B.R); br = Math.min(br, .60 * mu * this.wh[0].N * B.R);
+      bf = Math.min(bf, .80 * hold2 * this.wh[1].N * B.R); br = Math.min(br, .60 * hold2 * this.wh[0].N * B.R);
     }
     if (this.aidBrake && I.brake > 0 && !crashed && this.gf > 50) { // the brake assist: the bend gets its grip first and the brakes what is left of it, as much weight stays on the rear wheel as it needs to hold its line, and a wheel that starts to slide is let go for a moment
       const need = Math.tan(clamp(Math.max(Math.abs(this.lean - bk), Math.abs(leanT - bk)), 0, .9)), left = Math.sqrt(Math.max(0, (.84 * mu) ** 2 - need * need)), rear = this.wh[0].N / this.gf, calm = clamp(1 - (Math.abs(beta) - .07) / .12, 0, 1);
-      bf = Math.min(bf, left * this.wh[1].N * B.R) * clamp((rear - .44 * need / mu - .04) / .12, 0, 1); br = Math.min(br, left * this.wh[0].N * B.R) * calm;
+      bf = Math.min(bf, left * B.grip * bite * this.wh[1].N * B.R) * clamp((rear - .44 * need / mu - .04) / .12, 0, 1); br = Math.min(br, left * B.grip * bite * this.wh[0].N * B.R) * calm;
       for (let i = 0; i < 2; i++) { const W = this.wh[i]; W.ease = clamp(W.ease + (W.slip > .4 + .03 * Math.abs(vf) ? -28 : 7) * dt, .08, 1); } br *= this.wh[0].ease; bf *= this.wh[1].ease;
     } else for (const W of this.wh) W.ease = 1;
     if (crashed) { bf = br = 0; }
-    const wv = this.wh[0].om * B.R, pw = I.pedal && !crashed && this.air < .05 && minN > 0 ? Math.min(B.power / Math.max(wv, 2), 340) * clamp((19.5 - wv) / 4, 0, 1) * B.R * I.pedal : 0;
+    const wv = this.wh[0].om * B.R, pw = I.pedal && !crashed && this.air < .05 && minN > 0 ? Math.min(B.power / Math.max(wv, 2), 340) * B.legs * clamp((19.5 * B.legs - wv) / 4, 0, 1) * B.R * I.pedal : 0;
     for (let i = 0; i < 2; i++) {
       const W = this.wh[i]; let o = W.om + ((i ? 0 : pw) + (W.tq || 0)) / B.Iw * dt; const d = (i ? bf : br) / B.Iw * dt;
       o = Math.abs(o) <= d ? 0 : o - Math.sign(o) * d; W.om = o; W.ang += o * dt;

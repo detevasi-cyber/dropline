@@ -48,7 +48,7 @@ class Mate {
     const down = a.state === 'crash', jump = !g || (g.crash && !down) || Math.hypot(...P.x.map((v, k) => v - g.x[k])) > 5, k = jump ? 1 : ease(a.air > .03 ? 16 : 11, dt); if (jump) { A.rag = null; A.wt = 1; g = this.g = { x: [...P.x], q: q.toArray(), rel: [...a.rel], wh: [0, 1].map(j => ({ s: a.s[j], om: 0 })), del: a.del, crash: null }; }
     const Q = new THREE.Quaternion(...g.q).slerp(q, k); g.q = Q.toArray(); for (let c = 0; c < 3; c++) { if (!jump && !down) g.x[c] += P.v[c] * dt; g.x[c] += (P.x[c] - g.x[c]) * k; g.rel[c] += (a.rel[c] - g.rel[c]) * k; } g.rx = V(...g.rel).applyQuaternion(back).applyQuaternion(Q).add(V(...g.x)).toArray(); g.rq = Q.clone().multiply(back).multiply(new THREE.Quaternion(...a.rq)).toArray();
     g.v = g.rv = P.v; g.speed = Math.hypot(...P.v); g.del += (a.del - g.del) * k; g.gload = a.g; g.pred = { t: Math.max(0, a.left - s) }; g.air = a.air && g.pred.t ? a.air + s : 0; g.trick = a.trick; g.in = { pedal: a.pedal, brake: a.brake, whip: a.whip }; g.wh.forEach((h, j) => { h.s += (a.s[j] - h.s) * k; h.om = g.speed / .36; });
-    if (down && !g.crash) { A.ride(g, dt, 0); g.crash = {}; A.fall(g); } if (down) { A.bikeOnly(g, dt); A.group.updateMatrixWorld(); A.tumble(w.T, dt); } else A.ride(g, dt, a.pedal && !g.air && g.speed > .3 && g.speed < 19 ? Math.min(14, g.speed * .75 + 3) : game.level(A.bike.crankA)); A.group.updateMatrixWorld(true);
+    if (down && !g.crash) { A.ride(g, dt, 0); g.crash = {}; A.fall(g); } if (down) { A.bikeOnly(g, dt); A.group.updateMatrixWorld(); A.tumble(w.T, dt); } else A.ride(g, dt, a.pedal && !g.air && g.speed > .3 && A.bike.cadence(g.speed) || game.level(A.bike.crankA)); A.group.updateMatrixWorld(true);
     this.i = clamp(a.i + (down ? 0 : g.speed * Math.min(s, .7) / game.L.ds), 0, game.L.n); this.quiet = s > 6; this.solid = a.state === 'ride' && !a.soft && s < 1.5;
   }
   show(c, names, lid) { // the name over the head, the dot on the bar. names: the ones already there, [x, y, width], so that two never lie on each other. lid: the box with the next jump, [from, to, how far down], which no name may cover
@@ -60,7 +60,7 @@ class Mate {
   }
   go() { this.tag.remove(); this.dot.remove(); if (this.actor) bury(this.actor); }
 }
-const bury = A => { A.group.removeFromParent(); A.u.tNum.value.dispose(); A.body.material.dispose(); A.body.customDepthMaterial.dispose(); A.bike.traverse(o => o.geometry?.dispose()); A.bike.mat.dispose(); }; // the shape of the body belongs to all of them
+const bury = A => { A.group.removeFromParent(); A.u.tNum.value.dispose(); A.body.material.dispose(); A.body.customDepthMaterial.dispose(); A.bike.free(); }; // the shape of the body belongs to all of them
 
 export const grid = (L, k) => { const i = 2 + (k / 3 | 0) * Math.round(2.5 / L.ds), o = [0, 1, -1][k % 3] * Math.min(.9, L.w[i] - .3), tx = L.x[i + 2] - L.x[i], tz = L.z[i + 2] - L.z[i], l = Math.hypot(tx, tz); return [i, [L.x[i] - tz / l * o, 0, L.z[i] + tx / l * o], [tx, L.y[i + 2] - L.y[i], tz], o]; }; // at the start: rows of three. Where number k stands: sample, place, heading, how far to the right
 export async function muster(game, room) { // everybody else who is here, now and later. room: js/room.js, or the bots of js/bots.js

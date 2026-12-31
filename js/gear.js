@@ -1,5 +1,5 @@
 // What the shop sells, and what the rider ends up wearing. Prices are in cogs, the bikes in the order of their real prices. Bikes ride with their real weight and travel.
-import { BIKE } from './physics.js'; import { mountBuilt, lookOf, LOOK } from './parts.js';
+import { BIKE } from './physics.js'; import { mountBuilt, lookOf, LOOK, SIX, STAFF } from './parts.js';
 const rgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 // patterns, painted by js/actor.js
 const VENUE = 0, PLAIN = 1, HOOPS = 2, BAND = 3, FADE = 4, PLAID = 5, CAMO = 6, CHECK = 7, BOLT = 8, HALVES = 9, DOTS = 10, FLAMES = 11, DENIM = 12, STRIPE = 13, BONES = 14, KNEES = 15, TOPO = 16, RAYS = 17, SLASH = 18, GRID = 19, PEAKS = 20, WAVES = 21, CARBON = 21, FLAKE = 22, RAGLAN = 23, DYE = 24, SPLASH = 25, CORD = 26, SLEEVES = 27, wear = (p, a, b = a) => [p, rgb(a), rgb(b)];
@@ -18,6 +18,7 @@ export const SHOP = {
     { id: 'gambler', name: 'Scott Gambler RC', cost: 3600, about: 'Carbon frame, shock hidden inside', kg: 16.8, mm: 210, look: LOOK.gambler },
     { id: 'v10', name: 'Santa Cruz V10', cost: 3800, about: 'Carbon frame, twin-link rear', kg: 16.6, mm: 208, look: LOOK.v10 },
     { id: 'a200', name: 'Atherton A.200', cost: 4200, about: 'Carbon tubes in printed titanium lugs', kg: 16.3, mm: 200, look: LOOK.a200 },
+    { id: 'metatr', name: 'The Founder’s Bike', cost: 1000000, stars: 6, about: 'Meta TR V4 Staff Edition: brakes twice as hard as five stars, pedals twice as fast, double grip', kg: 15.6, mm: 140, look: STAFF, set: SIX }, // the bike of the game's owner. set: its parts and what only it can do
   ],
   jersey: [
     { id: 'venue', name: 'Venue colours', cost: 0 }, { id: 'hoops', name: 'Hoops', cost: 150, look: wear(HOOPS, 0x1c3a70, 0xf1eee5) }, { id: 'band', name: 'Chest band', cost: 180, look: wear(BAND, 0x2b2e33, 0xf26a2e) }, { id: 'dusk', name: 'Dusk', cost: 260, look: wear(FADE, 0x27307a, 0xf58a4b) },
@@ -49,5 +50,5 @@ export const ride = (on = {}) => on.bike === 'own' ? lookOf(on) : item('bike', o
 export const outfit = (on, kit, number) => ({ number, ...Object.fromEntries(Object.keys(SHOP).map(s => [s, item(s, on[s]).look || KITS[kit][s]])), bike: ride(on) }); // on: { slot: id }
 const PLAIN_BIKE = structuredClone(BIKE); // as js/physics.js has it: what the complete bikes ride on
 export function mount(on = {}) { // every bike is set up with the same share of its travel used when sitting still
-  Object.assign(BIKE, structuredClone(PLAIN_BIKE)); if (on.bike === 'own') return mountBuilt(on); const b = item('bike', on.bike), w = BIKE.wheels[0]; BIKE.mb = b.kg; w.travel = b.mm / 1000; w.k1 = 8200 * .2 / w.travel;
+  Object.assign(BIKE, structuredClone(PLAIN_BIKE)); if (on.bike === 'own') return mountBuilt(on); const b = item('bike', on.bike), w = BIKE.wheels[0]; if (b.set) mountBuilt(on, b.set), Object.assign(BIKE, b.set.more); BIKE.mb = b.kg; if (b.set) return; w.travel = b.mm / 1000; w.k1 = 8200 * .2 / w.travel;
 }

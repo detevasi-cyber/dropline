@@ -91,11 +91,11 @@ export const parts = (slot, on) => slot === 'frame' ? FRAME : PARTS[slot].filter
 export const frameOf = on => FRAME.find(f => f.id === on.frame) || FRAME[0];
 export const fitted = (slot, on) => { const list = parts(slot, on); return list.find(p => p.id === on[slot]) || list[0]; }; // a part that does not fit this frame makes way for the plain one that came with it
 export const built = on => ({ frame: frameOf(on), fork: fitted('fork', on), shock: fitted('shock', on), brakes: fitted('brakes', on) });
-export const weigh = on => { const { frame, fork, shock, brakes } = built(on); return REST[frame.kind] + frame.kg + fork.kg + (shock?.kg || 0) + brakes.kg; };
+export const weigh = (on, { frame, fork, shock, brakes } = built(on)) => { return REST[frame.kind] + frame.kg + fork.kg + (shock?.kg || 0) + brakes.kg; };
 // What the parts do. Better dampers hold the wheels on the ground and swallow the end of the travel, cheap ones stick, kick back and hit the bumper. A stiff frame and fork hold a line. Less travel pedals better and forgives less
-const Q = [0, 0, .32, .58, .82, 1], T0 = [.36, .27], K0 = [[8200, 480, 1250], [7200, 430, 1100]];
-export function mountBuilt(on) {
-  const { frame: f, fork: k, shock: s, brakes: b } = built(on), B = BIKE; B.mb = weigh(on); B.stop = b.stop; B.firm = .88 + .18 * (Q[f.stars] + Q[k.stars]) / 2; B.power = 1250 * (1 + (.2 - f.mm / 1000) * .6) * (k.fa || s?.fa ? 1.03 : 1); B.land = 9 * (.6 + .4 * (f.mm + k.mm) / 400) * (.92 + .1 * (s ? (Q[k.stars] + Q[s.stars]) / 2 : Q[k.stars]));
+const Q = [0, 0, .32, .58, .82, 1, 1], T0 = [.36, .27], K0 = [[8200, 480, 1250], [7200, 430, 1100]];
+export function mountBuilt(on, set = built(on)) {
+  const { frame: f, fork: k, shock: s, brakes: b } = set, B = BIKE; B.mb = weigh(on, set); B.stop = b.stop; B.firm = .88 + .18 * (Q[f.stars] + Q[k.stars]) / 2; B.power = 1250 * (1 + (.2 - f.mm / 1000) * .6) * (k.fa || s?.fa ? 1.03 : 1); B.land = 9 * (.6 + .4 * (f.mm + k.mm) / 400) * (.92 + .1 * (s ? (Q[k.stars] + Q[s.stars]) / 2 : Q[k.stars]));
   [[f.mm / 1000, s ? s.stars : 5], [k.mm / 1000, k.stars]].forEach(([mm, stars], i) => { const w = B.wheels[i], q = Q[stars], hard = !mm, t = mm || .012, r = .2 / t, [k1, cc, cr] = K0[i]; Object.assign(w, { travel: t, s0: hard ? .058 : Math.max(0, T0[i] * (.2 - t)), k1: k1 * r, k3: 1.5e5 * r ** 3 * (hard ? 0 : .45 + .55 * q), cc: hard ? 900 : cc * r ** .5 * (.6 + .45 * q), cr: hard ? 900 : cr * r ** .5 * (.55 + .55 * q), fr: hard ? 0 : 100 * (1 - q), zone: Math.min(.018, t * .3) }); });
 }
 
@@ -122,10 +122,15 @@ const BRAKES = { // body, lever
   dbfour: [paint(0x26272a, .62, 0, 0), paint(0x2c2d30, .6, 0, 0)], dbsix: [paint(0x202124, .56, 0, 0), paint(0x26272a, .5, .2, 0)], dbeight: [paint(0x18191b, .48, .2, 0), paint(0x1d1e21, .45, .3, 0)], motives: [paint(0x3a3c40, .34, .8, 0), [.60, .61, .63, .3, 1, 0]], mavens: [paint(0x17181b, .32, .6, 0), [.60, .61, .63, .3, 1, 0]], motiveu: [[.66, .67, .69, .2, 1, 0], paint(0x141517, .3, .2, .8)], mavenu: [[.66, .67, .69, .2, 1, 0], paint(0x141517, .3, .2, .8)],
 };
 const seen = new Map(); // the same parts are the same object, by which js/actor.js knows a bike again
-export function lookOf(on) {
-  const { frame: f, fork: k, shock: s, brakes: b } = built(on), key = [f.id, k.id, s?.id, b.id, on.paint].join(); if (seen.has(key)) return seen.get(key);
+// The bike of the game's owner, part by part as it is in their pictures. Six stars: nothing in the workshop comes near it
+const part6 = (slot, id, o) => ({ ...PARTS[slot].find(p => p.id === id), ...o });
+export const SIX = { frame: { id: 'metatr', kind: 'en', mm: 140, stars: 6, kg: 3.7, look: { frame: 'metatr', text: 'Commencal', paint: paint(0x73cdf7, .16, 0), ink: ink(0x0b0c0e), fade: paint(0x0a0a0c, .16, 0), fadeAt: [.47, .628, .759, .651] } }, fork: part6('fork', 'podiumfact', { mm: 160, stars: 6 }), shock: part6('shock', 'xtwo', { stars: 6 }), brakes: part6('brakes', 'xtr', { stars: 6, stop: 2.3 }), more: { grip: 2, legs: 2, land: 9.6 } }; // stop: twice the strongest brakes with five stars. more: what no other bike has, see BIKE in js/physics.js
+export function lookOf(on, set = built(on)) {
+  const { frame: f, fork: k, shock: s, brakes: b } = set, key = [f.id, k.id, s?.id, b.id, on.paint].join(); if (seen.has(key)) return seen.get(key);
   const [legs, stan, word, mark, deco] = dress(k), [brake, blade] = BRAKES[b.id], best = s?.stars > 4, look = { accent: paint(0x121315, .34, .1), gold: paint(0x17181b, .20, .6, 0), ...f.look, ...painted(on.paint), fork: legs, stan, brake, blade, ...(k.stars < 3 && { crown: paint(0x1c1d1f, .55, .2, 0) }),
     ...coat(s),
     kit: { fork: k.body, fa: k.fa, shock: s?.body, brakes: b.brand === 'Shimano' ? 'S' : 'R', wide: f.kind !== 'dh', mm: f.mm / 1000, deco, mark, print: s && { maker: s.brand, ...named(s) }, inks: [word, ...printOf(s)] } };
   if (seen.size > 60) seen.clear(); seen.set(key, look); return look; // shortcut: forgets all of them at once, and a rider on the trail then gets the same bike built again
 }
+const six = lookOf({}, SIX); export const STAFF = { ...six, gold: KASHIMA, trim: [.60, .53, .41, .28, 1, 0], spring: [.66, .38, .29, .38, .9, 0], chain: [.58, .33, .25, .34, 1, 0], grip: [.060, .345, .56, .62, 0, 0], carbon: [.013, .013, .0135, .40, .1, .2], fork: [.075, .085, .098, .48, 0, .15], air: [.008, .008, .009, .14, .1, 1], crown: [.022, .023, .025, .44, .2, 0], dark: [.045, .048, .054, .36, .9, 0], rim: [.012, .012, .013, .30, .1, .5],
+  kit: { ...six.kit, fork: 'fpt', shock: 'sxt', inks: [ink(0xcbbb86), [.62, .62, .60, .2], ink(0x0b0b0c)] } }; // spring: the copper of its cassette, trim: the straps of its stem

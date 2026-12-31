@@ -54,7 +54,7 @@ export class Game {
     this.body(dt); if (this.state === 'crash') { if (s.going) s.t += dt; if (this.down > 2.6 || (this.down > .7 && this.in.any)) this.respawn(); } this.effects(dt); this.tape.note(this, dt);
   }
   body(dt) { // the rider on the bike, or falling off it. Also for the replay
-    const r = this.r, w = this.w, a = w.actor; if (this.state !== 'crash') return a.ride(r, dt, r.in.pedal && !r.air && this.state !== 'gate' && r.speed < 19 && !r.in.crouch ? Math.min(14, r.speed * .75 + 3) : this.level(a.bike.crankA)); a.bikeOnly(r, dt); a.group.updateMatrixWorld(); a.tumble(w.T, dt); this.down += dt; if (a.rag.hit > 2.2 && this.down - this.thud > .12) { this.thud = this.down; this.sound.land(a.rag.hit); const p = a.rag.pts.P.p; w.dust.puff([p.x, w.T.h(p.x, p.z), p.z], [0, 0, 0], 8, 2.4, .34, .32, 5); }
+    const r = this.r, w = this.w, a = w.actor; if (this.state !== 'crash') return a.ride(r, dt, r.in.pedal && !r.air && this.state !== 'gate' && !r.in.crouch && a.bike.cadence(r.speed) || this.level(a.bike.crankA)); a.bikeOnly(r, dt); a.group.updateMatrixWorld(); a.tumble(w.T, dt); this.down += dt; if (a.rag.hit > 2.2 && this.down - this.thud > .12) { this.thud = this.down; this.sound.land(a.rag.hit); const p = a.rag.pts.P.p; w.dust.puff([p.x, w.T.h(p.x, p.z), p.z], [0, 0, 0], 8, 2.4, .34, .32, 5); }
   }
   fall() { this.down = 0; this.thud = -1; this.w.actor.fall(this.r); this.sound.crash(); }
   level(a) { const e = Math.PI, d = ((a % e) + e) % e; return d < .02 || d > e - .02 ? 0 : Math.min(6, d * 8); } // coast with the cranks level
