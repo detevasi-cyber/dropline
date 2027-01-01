@@ -1,5 +1,5 @@
 // The others in a room: their bikes on the trail at the place they are at this very moment, their names, and what happens when two riders touch. The messages come through js/room.js.
-import * as THREE from 'three'; import { Actor, loadRider } from './actor.js'; import { outfit, ride } from './gear.js';
+import * as THREE from 'three'; import { Actor, loadRider } from './actor.js'; import { outfit, ride } from './gear.js'; import { slim } from './slim.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = (k, dt) => 1 - Math.exp(-k * dt), $ = s => document.querySelector(s);
 const STATES = ['gate', 'ride', 'crash', 'done'], BYTES = 62, mark = id => [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) & 32767, 7) || 1; // mark: a rider in two bytes
 
@@ -28,14 +28,8 @@ export function touch(a, b) {
 }
 const discs = r => { const [x, y, z, w] = r.q, fx = 1 - 2 * (y * y + z * z), fy = 2 * (x * y + z * w), fz = 2 * (x * z - y * w), k = (d, R) => [r.x[0] + fx * d, r.x[1] + fy * d, r.x[2] + fz * d, R]; return [k(.62, .20), k(0, .30), k(-.60, .20)]; };
 
-// The others are drawn lighter the further away they are. The points stay the same, but all that fall into one small cube become one: first a quarter, then a tenth of the triangles are left. Shadows always take the last step, and step 3 is nothing at all, for whoever is not in the picture
-const CUBES = [.02, .04];
-export function slim(g) {
-  const p = g.attributes.position.array, t = g.attributes.tag, all = [g.index.array], n = p.length / 3; for (const c of CUBES) { const seen = new Map(), had = new Set(), to = new Uint32Array(n), out = [], f = v => Math.floor(p[v] / c) + 256; for (let i = 0; i < n; i++) { const k = ((f(i * 3) * 512 + f(i * 3 + 1)) * 512 + f(i * 3 + 2)) * 32 + t.array[i * t.itemSize + (t.itemSize > 2 ? 1 : 0)]; if (!seen.has(k)) seen.set(k, i); to[i] = seen.get(k); }
-    for (let i = 0, I = all[0]; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], d = to[I[i + 2]]; if (a === b || b === d || a === d) continue; const lo = Math.min(a, b, d), hi = Math.max(a, b, d), k = (lo * n + a + b + d - lo - hi) * n + hi; if (!had.has(k)) { had.add(k); out.push(a, b, d); } } all.push(out); }
-  let at = 0; g.steps = all.map(l => [(at += l.length) - l.length, l.length]).concat([[0, 0]]); const I = new Uint32Array(at); all.forEach((l, k) => I.set(l, g.steps[k][0])); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
-}
-const light = o => { const g = o.geometry; o.castShadow = false; if (o.isInstancedMesh || !g.index || !g.attributes.tag) return o; if (!g.steps) slim(g); o.big = g.steps[0][1] > 13e3; o.onBeforeRender = () => g.setDrawRange(...g.steps[o.step]); o.onBeforeShadow = () => g.setDrawRange(...g.steps[2]); return o; }; // big: only these throw a shadow
+// The others are drawn lighter the further away they are, js/slim.js. Shadows always take the last step, and step 3 is nothing at all, for whoever is not in the picture
+const light = o => { const g = o.geometry; o.castShadow = false; if (o.isInstancedMesh || !g.index || !g.attributes.tag) return o; slim(g); o.big = g.steps[0][1] > 13e3; o.onBeforeRender = () => g.setDrawRange(...g.steps[o.step]); o.onBeforeShadow = () => g.setDrawRange(...g.steps[2]); return o; }; // big: only these throw a shadow
 
 class Mate {
   constructor(crew, id) { this.crew = crew; this.id = id; this.a = this.was = this.g = this.actor = null; this.i = this.free = 0; this.tag = document.createElement('b'); this.dot = document.createElement('u'); this.tag.hidden = this.dot.hidden = true; $('#tags').append(this.tag); $('#bar').append(this.dot); }

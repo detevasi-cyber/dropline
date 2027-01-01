@@ -8,3 +8,8 @@ export async function png(b) {
     for (let x = 0; x < S; x++) { const a = x > 2 ? d[p + x - 3] : 0, u = y ? d[p + x - S] : 0; let q = 0; if (f === 1) q = a; else if (f === 2) q = u; else if (f === 3) q = a + u >> 1; else if (f === 4) { const c = x > 2 && y ? d[p + x - S - 3] : 0, e = a + u - c, A = Math.abs(e - a), B = Math.abs(e - u), C = Math.abs(e - c); q = A <= B && A <= C ? a : B <= C ? u : c; } d[p + x] = r[i + x] + q; } }
   return { w, h, d };
 }
+// Heights, as whole numbers. tools/heights.py stores only how far each one is off from what its left, upper and upper left neighbour suggest: 40 % less to download than as a picture, and the same to the last digit
+export async function heights(b) {
+  const [w, h, c] = [0, 2, 4].map(k => b[k] | b[k + 1] << 8), n = w * h, r = await inflate(b.subarray(6)), A = r.subarray(0, n), B = r.subarray(n, 2 * n), C = r.subarray(2 * n), v = new Int32Array(n), q = c || Math.max(w, h);
+  for (let y = 0, i = 0; y < h; y++) { const up = y % q ? w : 0; for (let x = 0; x < w; x += q) for (let left = 0, corner = 0, e = i + Math.min(q, w - x); i < e; i++) { const u = A[i] | B[i] << 8 | C[i] << 16, top = up ? v[i - up] : 0; v[i] = left += (u & 1 ? ~(u >> 1) : u >> 1) + top - corner; corner = top; } } return { w, h, v };
+}
