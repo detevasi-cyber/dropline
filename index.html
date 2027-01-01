@@ -53,7 +53,7 @@
           <label>Picture<select name="tier"><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
           <label>Sound<select name="sound"><option value="on">On</option><option value="off">Off</option></select></label>
         </div>
-        <p>Landing assist lines you up with the landing when you do a trick. Brake assist keeps the tyres from sliding while you brake. It never brakes for you.</p>
+        <p>Landing assist lines you up with the landing when you do a trick, and holds the balance in a wheelie with your weight and a finger on the rear brake. Brake assist keeps the tyres from sliding while you brake. It never brakes for you.</p>
         <p id="ultra" hidden>Ultra has real sunlight, light beams through the trees and ground with depth. It is made for strong devices and turns itself down if yours cannot keep up.</p>
       </details>
       <details id="how"><summary>Controls</summary>
@@ -61,6 +61,7 @@
           <dt>Left thumb</dt><dd>Steer. Put it down anywhere on the left and slide. In the air it whips the bike sideways</dd>
           <dt>Pedal, Brake</dt><dd>Your speed is up to you. The number and the Brake pad turn orange when it is time to slow down</dd>
           <dt>Jump</dt><dd>Hold before a lip and let go on it to pop. To do a trick, slide up, down or sideways just before the lip. Landing assist finishes it for you. Without it, stay there until you land</dd>
+          <dt>Wheelie,<br>No hands</dt><dd>Hold it on the ground to ride on the rear wheel. Slide on to Pedal to go higher, or to Brake to come down. Hold it in the air to take your hands off the bar. Landing assist keeps the balance and grabs the bar in time</dd>
         </dl>
         <div class="kb"><dl class="keys">
           <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Pedal, brake. Your speed is up to you: the number turns orange when it is time to slow down</dd>
@@ -68,9 +69,10 @@
           <dt><kbd>Space</kbd></dt><dd>Hold to press into the suspension, let go at the lip to pop</dd>
           <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Backflip, front flip. Press just before the lip and hold until you are in the air. Landing assist finishes it for you. Without it, hold until you land</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>360 to that side, done the same way. It needs a big jump</dd>
+          <dt><kbd>E</kbd> or <kbd>Q</kbd></dt><dd>On the ground, hold it to ride on the rear wheel: pedalling lifts the front, a touch of the brake brings it down. In the air, hold it to take your hands off the bar. Landing assist keeps the balance and grabs the bar in time</dd>
           <dt><kbd>C</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Next camera, back to the trail, pause</dd>
         </dl>
-        <p>Prefer riding with the arrow keys? Drop in with <kbd>↑</kbd> and WASD does the tricks. Gamepads work too: triggers pedal and brake, A pops, right stick does tricks.</p></div>
+        <p>Prefer riding with the arrow keys? Drop in with <kbd>↑</kbd> and WASD does the tricks. Gamepads work too: triggers pedal and brake, A pops, X does wheelies and no-handers, right stick does flips and 360s.</p></div>
       </details>
     </form>
     <footer>
@@ -110,6 +112,7 @@
 <div id="touch" hidden>
   <div id="steer"><p><svg viewBox="0 0 200 72" aria-hidden="true"><path d="M8 24 3 36l5 12M192 24l5 12-5 12"/><g><path class="bar" d="M34 41c20 0 28-9 46-9h40c18 0 26 9 46 9"/><path class="grip" d="M20 42l26-2M154 40l26 2"/><path class="lever" d="M50 33l-17-8M150 33l17-8"/><circle cx="100" cy="32" r="8"/></g></svg></p><i></i><span>Steer</span></div>
   <div id="jump"><div class="ring"><span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 10l7-7 7 7"/></svg>Front flip</span><span>Backflip<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 2l7 7 7-7"/></svg></span><span>360</span><span>360</span></div><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13.5 12 6.5l7 7M5 19l7-7 7 7"/></svg>Jump</b></div>
+  <div id="trick"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="31" r="8.500"/><circle cx="36" cy="15" r="8.500"/><path d="M14 31l8-13 11-7M22 18l3 9 9-14M4 43.500h34"/></svg>Wheelie</b><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="5"/><path d="M4 14c7 1 12 6 20 6s13-5 20-6M24 20v11M12 38c5 0 7-3 12-3s7 3 12 3"/></svg>No hands</b></div>
   <div id="power"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="6"/><path d="M24 10.5v4M35.700 17.250l-3.400 2M35.700 30.750l-3.400-2M24 37.500v-4M12.300 30.750l3.400-2M12.300 17.250l3.400 2"/></svg>Brake</b><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11"/><g><path class="arm" d="M24 24 36 12M24 24 12 36"/><path class="arm" d="M31.500 9.500h9M7.500 38.500h9"/></g><circle cx="24" cy="24" r="2.500"/></svg>Pedal</b></div>
 </div>
 

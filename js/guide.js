@@ -48,7 +48,7 @@ const lim = (v, a, b) => v < a ? a : v > b ? b : v;
 // Player to rider. help: 'line' steers along the trail, 'free' only balances, 'off' does nothing. Speed is the player's business in all three: nothing here pedals or brakes for them.
 export function playerRide(r, g, a, help) {
   const [X, Z] = wheels(r); g.update(X, Z); const I = r.in, v = r.speed, up = r.air > .05, h = Math.hypot(r.v[0], r.v[2]) || 1, line = help === 'line';
-  I.kff = up || !line ? 0 : g.curvature(X, Z, r.v[0] / h, r.v[2] / h, v) * (1 - .55 * Math.abs(a.steer)); I.steer = a.steer * (line ? .8 : 1); I.crouch = a.pop; I.flip = a.flip; I.spin = a.spin; I.whip = a.whip;
+  I.kff = up || !line ? 0 : g.curvature(X, Z, r.v[0] / h, r.v[2] / h, v) * (1 - .55 * Math.abs(a.steer)); I.steer = a.steer * (line ? .8 : 1); I.crouch = a.pop; I.flip = a.flip; I.spin = a.spin; I.whip = a.whip; I.lift = a.lift; I.off = a.off;
   I.pedal = a.pedal; I.brake = r.lever = up ? 0 : Math.min(a.brake, (r.lever || 0) + .022); if (g.steep) I.brake *= 1 - .5 * Math.min(1, Math.abs(r.lean || 0) / .6); /* Leogang, 40% steep: a finger on a pad knows one pressure only, and full braking in a bend leaves no grip to turn */      // called every 8 ms: a finger takes a third of a second to pull the lever in, and starts again after a landing
 }
 
