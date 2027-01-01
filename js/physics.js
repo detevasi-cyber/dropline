@@ -9,9 +9,9 @@ const HA = 63 * Math.PI / 180;               // head angle
 export const BIKE = {
   R: 0.3725,                                  // 29 x 2.5 wheel radius
   wheels: [                                   // hub at full extension, compression direction (both relative to BB)
-    { x: -0.437, y: -0.05, ax: -0.10, ay: 0.995, travel: 0.200, k1: 8200, k3: 1.5e5, cc: 480, cr: 1250, s0: 0, fr: 0, zone: 0.018 },
-    { x: 0.849, y: -0.025, ax: -Math.cos(HA), ay: Math.sin(HA), travel: 0.200, k1: 7200, k3: 1.5e5, cc: 430, cr: 1100, s0: 0, fr: 0, zone: 0.018 },
-  ],                                          // s0: where the travel starts, so that a bike with less of it stands just as high; fr: friction of cheap seals; zone: length of the rubber bumper at the end
+    { x: -0.437, y: -0.05, ax: -0.10, ay: 0.995, travel: 0.200, k1: 8200, k3: 1.5e5, cc: 480, cr: 700, s0: 0, fr: 0, zone: 0.018 },
+    { x: 0.849, y: -0.025, ax: -Math.cos(HA), ay: Math.sin(HA), travel: 0.200, k1: 7200, k3: 1.5e5, cc: 430, cr: 615, s0: 0, fr: 0, zone: 0.018 },
+  ],                                          // cr: how the wheel is held back when it comes out again. Race bikes come out with 900 to 1500 mm/s (95 of 100 moments, telemetry by BYB and Motion Instruments), these with about 900. s0: where the travel starts, so that a bike with less of it stands just as high; fr: friction of cheap seals; zone: length of the rubber bumper at the end
   mb: 17.5, com: [0.12, 0.20],                // bike mass incl. wheels, centre of mass from BB
   Ib: [1.1, 2.5, 2.3],                        // roll, yaw, pitch inertia (wheels as point masses)
   mu: 3.4, Iw: 0.20,                          // unsprung mass per end, wheel spin inertia
@@ -299,9 +299,9 @@ export class Rider {
     this.am = (this.am || 0) + (am - (this.am || 0)) * Math.min(1, dt * 10);
     const tk = this.trick, tuck = this.tuck = grounded ? 0 : this.tuck || 0;
     let ty = I.crouch ? B.crouch + .085 : B.neutral[1], tx = clamp(B.neutral[0] + 1.15 * this.am, -.40, .30), stiff = 1;
-    if (popping) { ty = B.extend + .10; stiff = 1.5 * this.popK; }
+    if (popping) { ty = B.extend + .10; stiff = 1.4 * this.popK; }
     else if (!grounded && this.air > .04) ty = lerp(clamp(.80 + this.air * .10, .8, .95), .58, tuck);        // soak the bike up, then reach for the landing
-    this.tgt[0] = approach(this.tgt[0], tx, dt * 3.2); this.tgt[1] = approach(this.tgt[1], ty, dt * (popping ? 9 : 3.2));
+    this.tgt[0] = approach(this.tgt[0], tx, dt * (sp < 4 ? .7 + .625 * sp : 3.2)); /* coming to a halt nobody throws themselves forward: the bike would rear up */ this.tgt[1] = approach(this.tgt[1], ty, dt * (popping ? 9 : 3.2));
     this.tgt[2] = approach(this.tgt[2], grounded ? clamp(-this.st * .05, -.1, .1) : 0, dt * 1.5);
     for (let i = 0; i < 3; i++) { const t = lerp(B.Iopen[i], B.Ituck[i], tuck); this.Ir[i] = approach(this.Ir[i], t, dt * 18); }
 

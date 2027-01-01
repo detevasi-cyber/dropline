@@ -93,10 +93,10 @@ export const fitted = (slot, on) => { const list = parts(slot, on); return list.
 export const built = on => ({ frame: frameOf(on), fork: fitted('fork', on), shock: fitted('shock', on), brakes: fitted('brakes', on) });
 export const weigh = (on, { frame, fork, shock, brakes } = built(on)) => { return REST[frame.kind] + frame.kg + fork.kg + (shock?.kg || 0) + brakes.kg; };
 // What the parts do. Better dampers hold the wheels on the ground and swallow the end of the travel, cheap ones stick, kick back and hit the bumper. A stiff frame and fork hold a line. Less travel pedals better and forgives less
-const Q = [0, 0, .32, .58, .82, 1, 1], T0 = [.36, .27], K0 = [[8200, 480, 1250], [7200, 430, 1100]];
+const Q = [0, 0, .32, .58, .82, 1, 1], T0 = [.36, .27], K0 = [[8200, 480, 700], [7200, 430, 615]];
 export function mountBuilt(on, set = built(on)) {
   const { frame: f, fork: k, shock: s, brakes: b } = set, B = BIKE; B.mb = weigh(on, set); B.stop = b.stop; B.firm = .88 + .18 * (Q[f.stars] + Q[k.stars]) / 2; B.power = 1250 * (1 + (.2 - f.mm / 1000) * .6) * (k.fa || s?.fa ? 1.03 : 1); B.land = 9 * (.6 + .4 * (f.mm + k.mm) / 400) * (.92 + .1 * (s ? (Q[k.stars] + Q[s.stars]) / 2 : Q[k.stars]));
-  [[f.mm / 1000, s ? s.stars : 5], [k.mm / 1000, k.stars]].forEach(([mm, stars], i) => { const w = B.wheels[i], q = Q[stars], hard = !mm, t = mm || .012, r = .2 / t, [k1, cc, cr] = K0[i]; Object.assign(w, { travel: t, s0: hard ? .058 : Math.max(0, T0[i] * (.2 - t)), k1: k1 * r, k3: 1.5e5 * r ** 3 * (hard ? 0 : .45 + .55 * q), cc: hard ? 900 : cc * r ** .5 * (.6 + .45 * q), cr: hard ? 900 : cr * r ** .5 * (.55 + .55 * q), fr: hard ? 0 : 100 * (1 - q), zone: Math.min(.018, t * .3) }); });
+  [[f.mm / 1000, s ? s.stars : 5], [k.mm / 1000, k.stars]].forEach(([mm, stars], i) => { const w = B.wheels[i], q = Q[stars], hard = !mm, t = mm || .012, r = .2 / t, [k1, cc, cr] = K0[i]; Object.assign(w, { travel: t, s0: hard ? .058 : Math.max(0, T0[i] * (.2 - t)), k1: k1 * r, k3: 1.5e5 * r ** 3 * (hard ? 0 : .45 + .55 * q), cc: hard ? 900 : cc * r ** .5 * (.6 + .45 * q), cr: hard ? 900 : cr * r ** .5 * (.70 + .38 * q), fr: hard ? 0 : 100 * (1 - q), zone: Math.min(.018, t * .3) }); });
 }
 
 // ---- how it looks. A paint job is one short text, so that it travels with the rider: pattern, finish, then main colour, second colour and lettering

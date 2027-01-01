@@ -13,6 +13,6 @@ export const spent = (on, r) => Object.fromEntries(partsOn(on).map(p => { const 
 export const late = on => Object.fromEntries(partsOn(on).map(p => [p.id, clamp(p.through - 1, 0, 1)]));
 export function tire({ frame = 0, fork = 0, shock = 0, brakes = 0 } = {}) { // puts what is overdue on the bike that js/gear.js has just set up, from 0 to 1. In the end even the best part is about as bad as a new one with a single star, and those can be ridden everywhere
   const to = (o, k, v, t) => { o[k] += (v - o[k]) * t; };
-  [shock, fork].forEach((t, i) => { const w = BIKE.wheels[i], r = .2 / w.travel; if (w.travel > .05) { to(w, 'cc', [250, 225][i] * r ** .5, t); to(w, 'cr', [560, 500][i] * r ** .5, t); to(w, 'fr', 120, t); to(w, 'k1', w.k1 * .8, t); to(w, 'k3', 6e4 * r ** 3, t); } }); // dry seals stick, air and oil get out: it sits deep and slams through
+  [shock, fork].forEach((t, i) => { const w = BIKE.wheels[i], r = .2 / w.travel; if (w.travel > .05) { to(w, 'cc', [250, 225][i] * r ** .5, t); to(w, 'cr', [400, 350][i] * r ** .5, t); to(w, 'fr', 120, t); to(w, 'k1', w.k1 * .8, t); to(w, 'k3', 6e4 * r ** 3, t); } }); // dry seals stick, air and oil get out: it sits deep and slams through
   to(BIKE, 'stop', .46, brakes); to(BIKE, 'firm', .87, frame); to(BIKE, 'land', BIKE.land * .95, (fork + shock) / 2);
 }
