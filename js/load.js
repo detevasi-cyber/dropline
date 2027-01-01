@@ -8,7 +8,7 @@ export async function bytes(url, onProgress) { // fetch with progress, falling b
 }
 export async function loadCourse(name, base, onProgress, line) { // line: the one to ride, since each line has its own trail tiles
   const J = await (await fetch(`${base}data/${name}.json`)).json(), size = Object.fromEntries(J.files), set = J.sets[line ||= J.lines[0].id], want = ['near', 'mid', 'far', line + '_mask', ...Array.from({ length: set.sheets }, (_, i) => line + i)], total = want.reduce((s, k) => s + size[k], 0), got = {}; let done = 0;
-  const get = async k => { const flat = k.endsWith('_mask'), b = await bytes(`${base}data/${name}_${k}.${flat ? 'png' : 'bin'}`, n => { got[k] = n; onProgress(Object.values(got).reduce((a, v) => a + v, 0) / total * .75 + done * .25); }), p = await (flat ? png : heights)(b); done += size[k] / total; onProgress(.75 + done * .25); return p; };
+  const get = async k => { const flat = k.endsWith('_mask'), b = await bytes(`${base}data/${name}_${k}${flat ? '' : '_z'}.png`, n => { got[k] = n; onProgress(Object.values(got).reduce((a, v) => a + v, 0) / total * .75 + done * .25); }), p = await (flat ? png(b) : heights(b, J.grids[k] ? undefined : SN)); done += size[k] / total; onProgress(.75 + done * .25); return p; };
   const [near, mid, far, mask, ...trail] = await Promise.all(want.map(get));
   const g = ({ v }, k) => { const s = 1 / J.gq[k], a = new Float32Array(v.length); for (let i = 0; i < a.length; i++) a[i] = v[i] * s; return new Grid(a, J.grids[k]); }, T = new Terrain(g(near, 'near'), g(mid, 'mid'), g(far, 'far')), M = mask.w / 128;
   set.tiles.forEach(([a, b], i) => { // each trail tile is cut out of its sheet
