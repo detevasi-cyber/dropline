@@ -1,5 +1,5 @@
 // What the shop sells, and what the rider ends up wearing. Prices are in cogs, the bikes in the order of their real prices. Bikes ride with their real weight and travel.
-import { BIKE } from './physics.js'; import { mountBuilt, lookOf, weigh, LOOK, SIX, STAFF } from './parts.js'; import { PRICE, read, sign, twinLook, twinSet } from './twin.js';
+import { BIKE } from './physics.js'; import { mountBuilt, lookOf, weigh, LOOK, SIX, STAFF, TOM, TOMS } from './parts.js'; import { PRICE, read, sign, twinLook, twinSet } from './twin.js';
 const rgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 // patterns, painted by js/actor.js
 const VENUE = 0, PLAIN = 1, HOOPS = 2, BAND = 3, FADE = 4, PLAID = 5, CAMO = 6, CHECK = 7, BOLT = 8, HALVES = 9, DOTS = 10, FLAMES = 11, DENIM = 12, STRIPE = 13, BONES = 14, KNEES = 15, TOPO = 16, RAYS = 17, SLASH = 18, GRID = 19, PEAKS = 20, WAVES = 21, CARBON = 21, FLAKE = 22, RAGLAN = 23, DYE = 24, SPLASH = 25, CORD = 26, SLEEVES = 27, wear = (p, a, b = a) => [p, rgb(a), rgb(b)];
@@ -18,6 +18,7 @@ export const SHOP = {
     { id: 'gambler', name: 'Scott Gambler RC', cost: 3600, about: 'Carbon frame, shock hidden inside', kg: 16.8, mm: 210, look: LOOK.gambler },
     { id: 'v10', name: 'Santa Cruz V10', cost: 3800, about: 'Carbon frame, twin-link rear', kg: 16.6, mm: 208, look: LOOK.v10 },
     { id: 'a200', name: 'Atherton A.200', cost: 4200, about: 'Carbon tubes in printed titanium lugs', kg: 16.3, mm: 200, look: LOOK.a200 },
+    { id: 'tom', name: 'Tom’s bike', cost: 1000000, stars: 6, about: 'In memory of your grandparents', kg: 13.4, mm: 127, look: TOMS, set: TOM }, // rides like the next one
     { id: 'metatr', name: 'The Founder’s Bike', cost: 1000000, stars: 6, about: 'Meta TR V4 Staff Edition: brakes twice as hard as five stars, pedals twice as fast, double grip', kg: 15.6, mm: 140, look: STAFF, set: SIX }, // the bike of the game's owner. set: its parts and what only it can do
   ],
   jersey: [
